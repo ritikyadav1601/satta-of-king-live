@@ -7,7 +7,7 @@ import { parseFastResults, gamesForDate } from "../lib/fast-results-parser.ts";
 import { resolveLiveCopy } from "../lib/site-copy.ts";
 import { getDefaultHomePageData } from "../lib/default-data.ts";
 import { getInformationPage } from "../lib/information-pages.ts";
-import { createPageMetadata } from "../lib/seo.ts";
+import { createPageMetadata, createPageSchema, serializeSchema, SITE_URL } from "../lib/seo.ts";
 import { buildSitemap } from "../lib/sitemap.ts";
 import { parseYearlyChartSlug } from "../lib/yearly-chart.ts";
 import { MAIN_GAME_PAGES, mainGamePage, parseMainGamePage } from "../lib/main-game-pages.ts";
@@ -87,6 +87,23 @@ test("information copy and metadata advance archive years without changing polic
   assert.match(getInformationPage("disclaimer", now).blocks.at(-1).text, /2014–2027/);
   assert.equal(getInformationPage("privacy-policy", now).blocks[0].text, "Last Updated: December 22, 2026");
   assert.ok(!JSON.stringify(about).includes("{{"));
+});
+
+test("canonical metadata and page schema use the same page URL and escape script content", () => {
+  for (const path of ["/", "/live-results", "/about-us", "/chart/disawar-2026", ...MAIN_GAME_PAGES.map(game => game.href)]) {
+    const content = { title: "Records {{year}}", description: "Published results", path };
+    const now = new Date("2026-12-31T18:30:00Z");
+    const metadata = createPageMetadata(content, now);
+    const schema = createPageSchema(content, "CollectionPage", now);
+    assert.equal(metadata.alternates.canonical, `${SITE_URL}${path}`);
+    assert.equal(metadata.openGraph.url, schema.url);
+    assert.equal(metadata.title, schema.name);
+    assert.equal(schema.publisher["@id"], `${SITE_URL}/#organization`);
+  }
+  const payload = { name: "</script><script>alert(1)</script>" };
+  const serialized = serializeSchema(payload);
+  assert.ok(!serialized.includes("<"));
+  assert.deepEqual(JSON.parse(serialized), payload);
 });
 
 test("page metadata resolves the same IST date across search and social previews", () => {

@@ -1,3 +1,5 @@
+import PageSchema from "@/components/page-schema";
+import { createPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
@@ -18,11 +20,11 @@ const getMarkets = cache(getResultCatalog);
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const chart = parseYearlyChartSlug((await params).slug, istDateKey(), await getMarkets());
   if (!chart) notFound();
-  return {
+  return createPageMetadata({
     title: `${chart.game.name} Satta King Chart ${chart.year} – Yearly Record | Satta Of King`,
     description: `View available ${chart.game.name} results for ${chart.year} in a date-wise January to December yearly chart. Browse previous years and monthly records.`,
-    alternates: { canonical: chart.href },
-  };
+    path: chart.href,
+  });
 }
 
 export default async function YearlyChartPage({ params }: Props) {
@@ -45,6 +47,7 @@ export default async function YearlyChartPage({ params }: Props) {
   const publishedCount = rows.reduce((sum, row) => sum + row.months.filter(cell => cell.value !== null).length, 0);
 
   return <main className="bg-paper text-ink">
+    <PageSchema content={{ title: `${game.name} Satta King Chart ${year} – Yearly Record | Satta Of King`, description: `View available ${game.name} results for ${year} in a date-wise January to December yearly chart. Browse previous years and monthly records.`, path: href }} type="CollectionPage" />
     <a href="#yearly-chart" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:bg-white focus:p-3">Skip to yearly chart</a>
 
     <div className="page-shell py-5 sm:py-7">

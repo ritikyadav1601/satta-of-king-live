@@ -20,6 +20,10 @@ Use `{{date}}` for the current IST date and `{{year}}` for the current IST year 
 
 `createPageMetadata` keeps page titles, descriptions, Open Graph, and Twitter metadata consistent. Home metadata also supports the configured social image and keywords. Previously saved result headings with a dated title are refreshed when read.
 
+Public pages use absolute canonical URLs based on `SITE_URL` in `lib/seo.ts`, with shared author and publisher details and `index, follow` robots metadata. Admin pages use `noindex, nofollow`. Each public page renders JSON-LD describing the page, linked to the shared Organization and WebSite schemas. Roboto is self-hosted through `next/font/google` and used for body text and headings.
+
+`/sitemap.xml` includes public information pages, main game pages, and valid yearly archives through the current IST year. Query variants and admin/API routes are excluded. `/robots.txt` advertises the sitemap.
+
 Historical chart years and the Privacy Policy's actual revision date remain fixed. Update the policy revision date when its content changes.
 
 ## Development and validation

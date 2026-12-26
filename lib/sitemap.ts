@@ -3,8 +3,8 @@ import type { MarketDefinition } from "./types";
 import { istDateKey } from "./result-dates";
 import { MAIN_GAME_PAGES } from "./main-game-pages";
 import { FIRST_CHART_YEAR, parseYearlyChartSlug, yearlyChartHref } from "./yearly-chart";
+import { SITE_URL } from "./seo";
 
-const SITE_URL = "https://www.sattaofking.com";
 const PUBLIC_PATHS = ["/", "/live-results", "/chart", "/about-us", "/contact-us", "/privacy-policy", "/disclaimer"];
 
 export function buildSitemap(
@@ -25,5 +25,9 @@ export function buildSitemap(
     }
   }
 
-  return Array.from(paths, path => ({ url: new URL(path, SITE_URL).toString() }));
+  return Array.from(paths, path => ({
+    url: new URL(path, SITE_URL).toString(),
+    changeFrequency: path === "/" || path === "/live-results" ? "hourly" : path.includes("chart") ? "daily" : "monthly",
+    priority: path === "/" ? 1 : path === "/live-results" || path === "/chart" ? 0.9 : 0.7,
+  }));
 }

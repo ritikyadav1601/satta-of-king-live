@@ -1,3 +1,4 @@
+import PageSchema from "@/components/page-schema";
 import { createPageMetadata } from "@/lib/seo";
 import LiveResultsBoard from "@/components/live-results-board";
 import { LiveResultsGuide, LiveResultsIntro } from "@/components/live-results-content";
@@ -8,11 +9,14 @@ import { istDateKey } from "@/lib/result-dates";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
-export function generateMetadata() {
-  return createPageMetadata({
+const pageSeo = {
+    path: "/live-results",
     title: "Satta King All Markets Live Result Today | Superfast Board",
     description: "Check Satta King all markets live result today with instant search. View yesterday & today declared numbers and IST result timings for 118+ games.",
-  });
+  };
+
+export function generateMetadata() {
+  return createPageMetadata(pageSeo);
 }
 
 export default async function LiveResultsPage() {
@@ -30,6 +34,7 @@ export default async function LiveResultsPage() {
     snapshot.date !== today;
   return (
     <main className="bg-paper pb-10 text-ink">
+      <PageSchema content={pageSeo} type="CollectionPage" />
       <div className="page-shell py-5 sm:py-7">
         <LiveResultsIntro />
         <section aria-labelledby="live-board-title" className="mt-7 border-t border-slate-200 pt-6 sm:mt-9">

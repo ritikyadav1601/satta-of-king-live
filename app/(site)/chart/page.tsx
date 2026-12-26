@@ -1,3 +1,4 @@
+import PageSchema from "@/components/page-schema";
 import styles from "./chart.module.css";
 import panelStyles from "@/components/content-panel.module.css";
 import Link from "next/link";
@@ -14,11 +15,14 @@ import { ChartArchiveDetails, ChartReadingGuide } from "@/components/chart-conte
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
-export function generateMetadata() {
-  return createPageMetadata({
+const pageSeo = {
+    path: "/chart",
     title: "Satta King Record Chart 2014–{{year}} | Monthly & Yearly Archive",
     description: "Explore Satta King record charts from 2014 to {{year}}. Filter monthly and yearly result archives for Disawar, Gali, Faridabad, Ghaziabad, and Shri Ganesh.",
-  });
+  };
+
+export function generateMetadata() {
+  return createPageMetadata(pageSeo);
 }
 
 type Params = { year?: string; month?: string; market?: string };
@@ -124,6 +128,7 @@ export default async function ChartPage({
 
   return (
     <main className="bg-paper text-ink">
+      <PageSchema content={pageSeo} type="CollectionPage" />
       <ResultsRefresh enabled={monthKey === today.slice(0, 7)} />
       <a
         href="#chart-filters"

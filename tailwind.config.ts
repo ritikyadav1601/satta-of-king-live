@@ -28,8 +28,8 @@ const config: Config = {
         card: "0 18px 50px rgba(7, 69, 16, 0.08)",
       },
       fontFamily: {
-        sans: ["var(--font-manrope)", "system-ui", "sans-serif"],
-        display: ["var(--font-sora)", "system-ui", "sans-serif"],
+        sans: ["var(--font-roboto)", "system-ui", "sans-serif"],
+        display: ["var(--font-roboto)", "system-ui", "sans-serif"],
       },
     },
   },

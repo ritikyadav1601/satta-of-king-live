@@ -1,3 +1,5 @@
+import PageSchema from "@/components/page-schema";
+import { createPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
@@ -20,7 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!game) notFound();
   const title = `${game.name} Satta Result Chart | Satta Of King`;
   const description = `Check ${game.name} results, ${game.time} IST market timing, monthly result charts and yearly records from ${FIRST_CHART_YEAR}.`;
-  return { title, description, alternates: { canonical: game.href }, openGraph: { title, description, url: game.href } };
+  return createPageMetadata({ title, description, path: game.href });
 }
 
 export default async function MainGameChartPage({ params, searchParams }: Props) {
@@ -57,6 +59,7 @@ export default async function MainGameChartPage({ params, searchParams }: Props)
   const next = month === 12 ? { year: year + 1, month: 1 } : { year, month: month + 1 };
 
   return <main className="bg-paper text-ink">
+    <PageSchema content={{ title: `${game.name} Satta Result Chart | Satta Of King`, description: `Check ${game.name} results, ${game.time} IST market timing, monthly result charts and yearly records from ${FIRST_CHART_YEAR}.`, path: game.href }} type="CollectionPage" />
     <div className="page-shell py-6 sm:py-10">
       <nav aria-label="Breadcrumb" className="mb-5 flex flex-wrap gap-3 text-sm font-bold text-slate-600">
         <Link href="/" className="underline underline-offset-4">Home</Link>
