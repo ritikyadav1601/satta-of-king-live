@@ -24,6 +24,10 @@ export async function getSiteContent(): Promise<EditableSiteContent> {
     showOnHome: true,
   });
   const savedHero = { ...hero, ...stored.hero };
+  const savedContact = { ...contact, ...stored.contact };
+  if (savedContact.whatsappNumber === "+91 97298 97208") {
+    savedContact.whatsappNumber = contact.whatsappNumber;
+  }
   if (savedHero.title === "Satta King Result Today | Shri Ganesh Live Satta Result | SattaofKing.Com") {
     savedHero.title = hero.title;
   }
@@ -36,7 +40,7 @@ export async function getSiteContent(): Promise<EditableSiteContent> {
   }
   return {
     ...initial, ...stored,
-    hero: savedHero, seo: savedSeo, contact: { ...contact, ...stored.contact },
+    hero: savedHero, seo: savedSeo, contact: savedContact,
     content: stored.content ?? content, disclaimer: stored.disclaimer ?? disclaimer,
     markets: homeMarkets, sections: stored.sections ?? sections,
     khaiwalSchedule: stored.khaiwalSchedule ?? khaiwalSchedule,

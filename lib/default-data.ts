@@ -35,7 +35,7 @@ export function getDefaultHomePageData(now = new Date()): HomePageData {
   contact: {
     khaiwalName: "DEVA BHAI",
     paymentNumber: "",
-    whatsappNumber: "+91 97298 97208",
+    whatsappNumber: "+91 95186 78204",
     headline: "सीधे सट्टा कंपनी का No1 खाईवाल",
     paymentOptions: "PAYTM / BANK TRANSFER / PHONE PAY / GOOGLE PAY",
     jodiRate: "10 — 960",
