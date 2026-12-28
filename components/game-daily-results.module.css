@@ -1,0 +1,65 @@
+.box {
+  margin-bottom: 24px;
+  border: 1px solid #a3a3a3;
+  padding: 20px 16px;
+  background: #fff;
+  text-align: center;
+}
+
+.name,
+.number {
+  font-family: "Times New Roman", Times, serif;
+  font-size: clamp(30px, 6vw, 46px);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.name {
+  color: #ed0000;
+  overflow-wrap: anywhere;
+  text-transform: uppercase;
+}
+
+.results {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 560px;
+  margin: 16px auto;
+}
+
+.result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+}
+
+.result + .result {
+  border-left: 1px solid #d4d4d4;
+}
+
+.number {
+  display: flex;
+  min-height: 56px;
+  align-items: center;
+  color: #1000ed;
+  font-variant-numeric: tabular-nums;
+}
+
+.label,
+.meta {
+  color: #475569;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.date,
+.status {
+  color: #475569;
+  font-size: 12px;
+}
+
+.status {
+  margin-top: 12px;
+}
