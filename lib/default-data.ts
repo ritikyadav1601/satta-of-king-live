@@ -10,6 +10,7 @@ export function getDefaultHomePageData(now = new Date()): HomePageData {
   const month = today.slice(0, 7);
   const informationSections = getInformationSections(Number(today.slice(0, 4)));
   return {
+  renderedAt: now.toISOString(),
   markets: RESULT_GAMES.map(game => ({ ...game, showOnHome: MAIN_RESULT_GAMES.some(main => main.key === game.key) })),
   sections: informationSections.slice(1).map((section, index) => ({
     ...section, id: ["about", "old-records", "market-records", "market-timing", "chart-terms", "chart-guide"][index],

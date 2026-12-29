@@ -10,11 +10,12 @@ export const revalidate = 0;
 export async function generateMetadata(): Promise<Metadata> {
   const { seo } = await getHomePageData();
   const images = seo.image ? [seo.image] : [];
+  const metadata = createPageMetadata({ ...seo, path: "/" });
   return {
-    ...createPageMetadata({ ...seo, path: "/" }),
+    ...metadata,
     keywords: seo.keywords.split(",").map((keyword) => keyword.trim()).filter(Boolean),
-    openGraph: { ...createPageMetadata(seo).openGraph, images },
-    twitter: { card: images.length ? "summary_large_image" : "summary", title: seo.title, description: seo.description, images },
+    openGraph: { ...metadata.openGraph, images },
+    twitter: { ...metadata.twitter, card: images.length ? "summary_large_image" : "summary", images },
   };
 }
 

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { boardFeatures, marketShifts } from "@/content/live-results";
 import { popularMarketCharts } from "@/content/market-charts";
+import { marketChartHref } from "@/lib/main-game-pages";
 import ContentSection from "./content-section";
 
 const linkClass = "font-bold text-brand-700 underline underline-offset-4 hover:text-brand-950";
@@ -69,7 +70,7 @@ export function LiveResultsGuide({ today }: { today: string }) {
             <strong>Popular Market Charts:</strong>
             <nav aria-label="Popular market record charts" className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
               {popularMarketCharts.map(market => (
-                <Link key={market.key} href={`/chart?market=${market.key}`} className={linkClass}>
+                <Link key={market.key} href={marketChartHref(market.key)} className={linkClass}>
                   {market.name} Record Chart
                 </Link>
               ))}

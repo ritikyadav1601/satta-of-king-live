@@ -2,6 +2,7 @@ import styles from "./information-sections.module.css";
 import Link from "next/link";
 import type { HomePageData } from "@/lib/types";
 import { resultGameKey } from "@/lib/result-catalog";
+import { marketChartHref } from "@/lib/main-game-pages";
 import FormattedCopy from "./formatted-copy";
 
 function ChartCopy({ text }: { text: string }) {
@@ -36,7 +37,7 @@ function ChartCopy({ text }: { text: string }) {
                 ? "gali"
                 : "main";
             return (
-              <Link key={label} href={`/chart?market=${market}`}>
+              <Link key={label} href={marketChartHref(market)}>
                 {label}
                 <span aria-hidden="true">↗</span>
               </Link>
@@ -115,7 +116,7 @@ export default function InformationSections({ data }: { data: HomePageData }) {
                 href={
                   label === "Satta King Chart"
                     ? "/chart"
-                    : `/chart?market=${resultGameKey(label.replace(/ (Record|Chart)$/, ""))}`
+                    : marketChartHref(label.replace(/ (Record|Chart)$/, ""))
                 }
               >
                 {label}
@@ -142,7 +143,7 @@ export default function InformationSections({ data }: { data: HomePageData }) {
               const detail = fullDescription.startsWith(name) ? fullDescription.slice(name.length).trimStart() : fullDescription;
               return (
                 <div className={styles.marketRow} key={name}>
-                  <Link href={`/chart?market=${resultGameKey(name)}`}>
+                  <Link href={marketChartHref(name)}>
                     <strong>{name}</strong>
                     <span aria-hidden="true">↗</span>
                   </Link>

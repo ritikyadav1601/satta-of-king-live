@@ -21,6 +21,7 @@ export type InformationSection = { id: string; title: string; body: string[] };
 export type SiteDisclaimer = { title: string; body: string[]; policyLabel: string };
 
 export type HomePageData = {
+  renderedAt: string;
   resultsUnavailable?: boolean;
   unavailableMarkets?: string[];
   markets: MarketDefinition[];

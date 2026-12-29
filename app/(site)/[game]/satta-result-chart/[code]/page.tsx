@@ -1,5 +1,6 @@
 import PageSchema from "@/components/page-schema";
 import GameDailyResults from "@/components/game-daily-results";
+import { marketChartDescriptions } from "@/content/market-charts";
 import { createPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -18,12 +19,20 @@ type Props = {
 };
 
 function chartPageSeo(game: (typeof MAIN_GAME_PAGES)[number]) {
+  const description = marketChartDescriptions[game.key];
+  if (description) {
+    return {
+      title: `${game.name} Satta Result Chart – Today & Old Records | Satta Of King`,
+      description,
+      path: game.href,
+    };
+  }
   return {
     title: game.key === "sadar-bazar"
-      ? "Sadar Bazar Satta Result Chart (2014–2026) | Satta Of King"
+      ? "Sadar Bazar Satta Result Chart (2014–{{year}}) | Satta Of King"
       : `${game.name} Satta Result Chart | Satta Of King`,
     description: game.key === "sadar-bazar"
-      ? "Check the Sadar Bazar Satta result chart for December 2026 and old records from 2014 to 2026. Updated daily at 01:40 PM IST with verified date-wise numbers."
+      ? "Check the Sadar Bazar Satta result chart for {{monthYear}} and old records from 2014 to {{year}}. Updated daily at 01:40 PM IST with verified date-wise numbers."
       : `Check ${game.name} results, ${game.time} IST market timing, monthly result charts and yearly records from ${FIRST_CHART_YEAR}.`,
     path: game.href,
   };
@@ -51,6 +60,7 @@ export default async function MainGameChartPage({ params, searchParams }: Props)
   const today = istDateKey();
   const currentYear = Number(today.slice(0, 4));
   const currentMonth = Number(today.slice(5, 7));
+  const currentMonthLabel = `${CHART_MONTHS[currentMonth - 1]} ${currentYear}`;
   const requestedYear = Number(query.year ?? currentYear);
   const year = Number.isInteger(requestedYear) && requestedYear >= FIRST_CHART_YEAR && requestedYear <= currentYear ? requestedYear : currentYear;
   const requestedMonth = Number(query.month ?? currentMonth);
@@ -81,9 +91,9 @@ export default async function MainGameChartPage({ params, searchParams }: Props)
       <GameDailyResults key={game.key} game={game} today={today} />
       <header className="border border-orange-300 bg-gradient-to-b from-orange-600 to-orange-400 p-5 text-center text-black">
         <h1 className="font-display text-2xl font-extrabold sm:text-3xl">{game.name} Satta Result Chart</h1>
-        <p className="mt-2 font-bold">{isSadarBazar ? "Daily Result Time: 01:40 PM IST | Archive Coverage: 2014 – 2026 | Status: Updated Daily" : `Result time: ${game.time} IST`}</p>
+        <p className="mt-2 font-bold">{isSadarBazar ? `Daily Result Time: 01:40 PM IST | Archive Coverage: ${FIRST_CHART_YEAR} – ${currentYear} | Status: Updated Daily` : `Result time: ${game.time} IST`}</p>
       </header>
-      {isSadarBazar ? <p className="my-5 text-sm leading-7 text-slate-600">View verified, date-wise Sadar Bazar Satta result records for December 2026 and past years. Use the quick filter below to check any month from January 2014 to December 2026, or open a full yearly chart to view all twelve months on one screen. Pending or undeclared dates are marked as (--).</p> : <p className="my-5 text-sm leading-7 text-slate-600">View published {game.name} results by date. Select a month and year below, or open a yearly chart to see January through December together. Missing results appear as <strong>--</strong>.</p>}
+      {isSadarBazar ? <p className="my-5 text-sm leading-7 text-slate-600">View verified, date-wise Sadar Bazar Satta result records for {currentMonthLabel} and past years. Use the quick filter below to check any month from January {FIRST_CHART_YEAR} to {currentMonthLabel}, or open a full yearly chart to view all twelve months on one screen. Pending or undeclared dates are marked as (--).</p> : <p className="my-5 text-sm leading-7 text-slate-600">View published {game.name} results by date. Select a month and year below, or open a yearly chart to see January through December together. Missing results appear as <strong>--</strong>.</p>}
 
       <section className={styles.chartFilterPanel} aria-labelledby="filter-title">
         <h2 id="filter-title" className="text-lg font-extrabold">Select {game.name} record chart</h2>
@@ -128,11 +138,11 @@ export default async function MainGameChartPage({ params, searchParams }: Props)
           <div className="space-y-4 text-sm leading-7 text-slate-600">
             <div>
               <h3 className="font-bold text-slate-900">What time is the Sadar Bazar Satta result declared?</h3>
-              <p>The Sadar Bazar Satta result is declared daily at 01:40 PM IST. The December 2026 chart on this page updates immediately after the official number is published.</p>
+              <p>The Sadar Bazar Satta result is declared daily at 01:40 PM IST. The {CHART_MONTHS[month - 1]} {year} chart on this page updates immediately after the official number is published.</p>
             </div>
             <div>
               <h3 className="font-bold text-slate-900">Where can I check old Sadar Bazar record charts?</h3>
-              <p>You can view complete Sadar Bazar old charts from 2014 to 2026 using the year and month selector at the top of this page or by clicking any yearly archive link above.</p>
+              <p>You can view complete Sadar Bazar old charts from {FIRST_CHART_YEAR} to {currentYear} using the year and month selector at the top of this page or by clicking any yearly archive link above.</p>
             </div>
             <div>
               <h3 className="font-bold text-slate-900">What does (--) mean in the Sadar Bazar chart?</h3>

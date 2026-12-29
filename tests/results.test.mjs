@@ -1,5 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import LiveResultCards from "../components/live-result-cards.tsx";
+import WaitingClock from "../components/waiting-clock.tsx";
 import { mergeLuckyResults, normalizeDatedResults, readLuckyResults, readExtraResults, mergeResultSources } from "../lib/shared-results.ts";
 import { RESULT_GAMES } from "../lib/game-config.ts";
 import { getHeroGames } from "../lib/result-highlights.ts";
@@ -10,7 +14,55 @@ import { getInformationPage } from "../lib/information-pages.ts";
 import { createPageMetadata, createPageSchema, serializeSchema, SITE_URL } from "../lib/seo.ts";
 import { buildSitemap } from "../lib/sitemap.ts";
 import { parseYearlyChartSlug } from "../lib/yearly-chart.ts";
-import { MAIN_GAME_PAGES, mainGamePage, parseMainGamePage } from "../lib/main-game-pages.ts";
+import { MAIN_GAME_PAGES, mainGamePage, marketChartHref, parseMainGamePage } from "../lib/main-game-pages.ts";
+import { getChartMonthTabs } from "../lib/monthly-chart.ts";
+
+test("hero server HTML includes published numbers and upcoming IST timings before effects run", () => {
+  const data = getDefaultHomePageData(new Date("2026-12-29T06:00:00+05:30"));
+  data.games.find(game => game.name === "Disawar").today = "00";
+  const html = renderToStaticMarkup(createElement(LiveResultCards, { data }));
+  assert.match(html, /<h2[^>]*>Disawar<\/h2>/);
+  assert.match(html, /<p[^>]*>00<\/p>/);
+  assert.match(html, /Today \| 05:00 AM IST/);
+  assert.match(html, /<h3[^>]*>Sadar Bazar<\/h3>/);
+  assert.match(html, /01:40 PM IST/);
+  assert.match(html, /<h3[^>]*>Gwalior<\/h3>/);
+  assert.match(html, /02:40 PM IST/);
+  assert.doesNotMatch(html, /Loading results|Loading upcoming|waiting-clock\.(gif|png)|<img/);
+  assert.equal(renderToStaticMarkup(createElement(LiveResultCards, { data })), html);
+});
+
+test("hero server HTML retains yesterday labels and handles empty results without loading placeholders", () => {
+  const data = getDefaultHomePageData(new Date("2026-12-29T06:00:00+05:30"));
+  data.games.find(game => game.name === "Gali").yesterday = "42";
+  const html = renderToStaticMarkup(createElement(LiveResultCards, { data }));
+  assert.match(html, /<h2[^>]*>Gali<\/h2>/);
+  assert.match(html, /<p[^>]*>42<\/p>/);
+  assert.match(html, /Yesterday \| 11:30 PM IST/);
+  data.games = [];
+  const empty = renderToStaticMarkup(createElement(LiveResultCards, { data }));
+  assert.match(empty, /No main market results available/);
+  assert.match(empty, /No upcoming games scheduled/);
+  assert.doesNotMatch(empty, /Loading/);
+});
+
+test("waiting indicator is an accessible inline SVG with no image requests and reduced-motion support", () => {
+  const html = renderToStaticMarkup(createElement(WaitingClock, { className: "size-8" }));
+  assert.match(html, /role="img" aria-label="Waiting for result"/);
+  assert.match(html, /size-8/);
+  assert.match(html, /<svg/);
+  assert.match(html, /motion-safe:animate-spin/);
+  assert.doesNotMatch(html, /<img|src=|waiting-clock\.(gif|png)/);
+});
+
+test("chart month tabs stay anchored to the live month across year boundaries", () => {
+  const december = getChartMonthTabs("2026-12");
+  assert.deepEqual(december.map(tab => tab.key), ["2026-11", "2026-12", "2027-01"]);
+  assert.deepEqual(december.map(tab => tab.label), ["November 2026", "December 2026", "January 2027"]);
+  assert.deepEqual(december.map(tab => [tab.year, tab.month, tab.upcoming]), [[2026, 10, false], [2026, 11, false], [2027, 0, true]]);
+  assert.deepEqual(getChartMonthTabs("2027-01").map(tab => tab.key), ["2026-12", "2027-01", "2027-02"]);
+  assert.deepEqual(getChartMonthTabs("2028-03").map(tab => tab.key), ["2028-02", "2028-03", "2028-04"]);
+});
 
 test("all twelve main games have unique chart routes and validate game/code pairs", () => {
   assert.equal(MAIN_GAME_PAGES.length, 12);
@@ -24,6 +76,22 @@ test("all twelve main games have unique chart routes and validate game/code pair
     assert.equal(parseMainGamePage(game.slug, "wrong-code"), null);
   }
   assert.equal(parseMainGamePage("unknown", "db"), null);
+});
+
+test("market chart links use individual pages for all main games and preserve archive filters", () => {
+  for (const game of MAIN_GAME_PAGES) {
+    for (const name of [game.key, game.slug, game.name]) {
+      assert.equal(marketChartHref(name), game.href);
+      assert.equal(marketChartHref(name, { year: 2024, month: 2 }), `${game.href}?year=2024&month=2`);
+      assert.equal(marketChartHref(name, { year: "2014" }), `${game.href}?year=2014`);
+    }
+  }
+  assert.equal(marketChartHref("alwar"), "/alwar/satta-result-chart/al");
+  assert.equal(marketChartHref("gaziabad"), "/ghaziabad/satta-result-chart/gz");
+  assert.equal(marketChartHref("desawar"), "/disawar/satta-result-chart/ds");
+  assert.equal(marketChartHref("all", { year: 2024, month: 2 }), "/chart?year=2024&month=2&market=all");
+  assert.equal(marketChartHref("main"), "/chart?market=main");
+  assert.equal(marketChartHref("Shirdi Dham"), "/chart?market=shirdi-dham");
 });
 
 test("sitemap contains public pages and unique canonical yearly charts, excluding internal and future URLs", () => {
@@ -76,6 +144,50 @@ test("previously saved dated result titles refresh without rewriting historical 
     "Satta King Result Today – 01 January 2027 (Gali Disawar & Shri Ganesh Live)");
   assert.equal(resolveLiveCopy("Gali Chart 2020; Public Gambling Act, 1867", now),
     "Gali Chart 2020; Public Gambling Act, 1867");
+});
+
+test("saved homepage descriptions refresh daily in IST across search, sharing and schema", () => {
+  const content = {
+    title: "Satta King Result Today – 27 December 2026 (Gali Disawar & Shri Ganesh Live)",
+    description: "Check declared Satta King results for 27 December 2026, IST market timings, and historical charts from 2014 to 2026 for Disawar, Gali, Shri Ganesh, Faridabad and Ghaziabad.",
+    path: "/",
+  };
+  for (const [instant, expectedDate, expectedYear] of [
+    ["2026-12-28T18:29:59Z", "28 December 2026", "2026"],
+    ["2026-12-28T18:30:00Z", "29 December 2026", "2026"],
+    ["2026-12-31T18:30:00Z", "01 January 2027", "2027"],
+  ]) {
+    const now = new Date(instant);
+    const expected = content.description.replace("27 December 2026", expectedDate).replace("2014 to 2026", `2014 to ${expectedYear}`);
+    const metadata = createPageMetadata(content, now);
+    assert.equal(metadata.description, expected);
+    assert.equal(metadata.openGraph.description, expected);
+    assert.equal(metadata.twitter.description, expected);
+    assert.equal(createPageSchema(content, "WebPage", now).description, expected);
+    assert.equal(resolveLiveCopy(content.description, now), expected);
+  }
+});
+
+test("current month and archive year tokens roll over at IST midnight", () => {
+  const content = {
+    title: "Sadar Bazar Satta Result Chart (2014–{{year}}) | Satta Of King",
+    description: "Check the Sadar Bazar Satta result chart for {{monthYear}} and old records from 2014 to {{year}}.",
+  };
+  for (const [instant, monthYear, year] of [
+    ["2026-12-31T18:29:59Z", "December 2026", "2026"],
+    ["2026-12-31T18:30:00Z", "January 2027", "2027"],
+    ["2027-01-31T18:30:00Z", "February 2027", "2027"],
+  ]) {
+    const now = new Date(instant);
+    const metadata = createPageMetadata(content, now);
+    assert.equal(metadata.title, `Sadar Bazar Satta Result Chart (2014–${year}) | Satta Of King`);
+    assert.equal(metadata.description, `Check the Sadar Bazar Satta result chart for ${monthYear} and old records from 2014 to ${year}.`);
+    assert.equal(metadata.openGraph.description, metadata.description);
+    assert.equal(metadata.twitter.description, metadata.description);
+    assert.equal(createPageSchema(content, "CollectionPage", now).description, metadata.description);
+    assert.equal(resolveLiveCopy("Disawar Chart 2020; January 2014; Last Updated: December 22, 2026", now),
+      "Disawar Chart 2020; January 2014; Last Updated: December 22, 2026");
+  }
 });
 
 test("information copy and metadata advance archive years without changing policy revision dates", () => {

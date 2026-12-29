@@ -4,12 +4,17 @@ export function resolveLiveCopy(text: string, now = new Date()): string {
   const date = new Intl.DateTimeFormat("en-GB", {
     day: "2-digit", month: "long", year: "numeric", timeZone: "Asia/Kolkata",
   }).format(now);
+  const monthYear = new Intl.DateTimeFormat("en-GB", {
+    month: "long", year: "numeric", timeZone: "Asia/Kolkata",
+  }).format(now);
   const year = istDateKey(now).slice(0, 4);
   return text
     .replaceAll("{{date}}", date)
+    .replaceAll("{{monthYear}}", monthYear)
     .replaceAll("{{year}}", year)
     // Refresh previously saved versions of the original introduction as well.
     .replace(/(Super Satta King Result for )\d{1,2} [A-Za-z]+ \d{4}/g, `$1${date}`)
+    .replace(/(Check declared Satta King results for )\d{1,2} [A-Za-z]+ \d{4}/g, `$1${date}`)
     .replace(/(Satta King Result Today\s*[–—|-]\s*)\d{1,2} [A-Za-z]+ \d{4}/g, `$1${date}`)
     .replace(/\b2014(\s*(?:to|से|–|—|-)\s*)\d{4}/g, `2014$1${year}`);
 }

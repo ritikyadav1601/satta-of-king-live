@@ -1,3 +1,17 @@
+export function getChartMonthTabs(currentMonthKey: string) {
+  const [year, month] = currentMonthKey.split("-").map(Number);
+  return [-1, 0, 1].map(offset => {
+    const date = new Date(Date.UTC(year, month - 1 + offset, 1));
+    return {
+      key: date.toISOString().slice(0, 7),
+      year: date.getUTCFullYear(),
+      month: date.getUTCMonth(),
+      label: new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(date),
+      upcoming: offset === 1,
+    };
+  });
+}
+
 const MAIN_CHART_GAMES = [
   { name: "Disawar", label: "DS", aliases: ["disawar", "disawer", "desawar", "desawer"] },
   { name: "Delhi Bazar", label: "DB", aliases: ["delhi bazar", "delhi bazaar"] },

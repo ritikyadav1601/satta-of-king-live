@@ -7,6 +7,7 @@ import { ChevronIcon, ShieldIcon } from "@/components/icons";
 import { getResultCatalog, getResultRecords, type ResultRecord } from "@/lib/results";
 import { istDateKey } from "@/lib/result-dates";
 import { hindiGameName } from "@/lib/game-labels";
+import { marketChartHref } from "@/lib/main-game-pages";
 import { cache } from "react";
 import { buildYearlyChartRows, CHART_MONTHS, FIRST_CHART_YEAR, parseYearlyChartSlug, yearlyChartHref } from "@/lib/yearly-chart";
 import styles from "../chart.module.css";
@@ -61,7 +62,7 @@ export default async function YearlyChartPage({ params }: Props) {
 
       <nav aria-label="Year navigation" className={`${styles.chartPageMonthNav} mb-4`}>
         {year > FIRST_CHART_YEAR ? <Link href={yearlyChartHref(game.name, year - 1)} className={styles.warmOutlineButton}><ChevronIcon className="h-4 w-4 rotate-90" />{year - 1} Chart</Link> : <span />}
-        <Link href={`/chart?year=${year}&market=${game.key}`} className={styles.warmOutlineButton}>Monthly records</Link>
+        <Link href={marketChartHref(game.key, { year })} className={styles.warmOutlineButton}>Monthly records</Link>
         {year < currentYear ? <Link href={yearlyChartHref(game.name, year + 1)} className={styles.warmOutlineButton}>{year + 1} Chart<ChevronIcon className="h-4 w-4 -rotate-90" /></Link> : <span />}
       </nav>
 

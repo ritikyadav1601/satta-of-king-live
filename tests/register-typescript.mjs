@@ -19,6 +19,9 @@ registerHooks({
     }
   },
   load(url, context, next) {
+    if (url.startsWith(root.href) && url.endsWith(".module.css")) {
+      return { format: "module", source: "export default new Proxy({}, { get: (_, name) => name });", shortCircuit: true };
+    }
     if (url.startsWith(root.href) && /\.tsx?$/.test(url)) {
       const source = ts.transpileModule(readFileSync(new URL(url), "utf8"), {
         compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX }, fileName: fileURLToPath(url),

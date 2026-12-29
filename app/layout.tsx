@@ -14,6 +14,10 @@ export const metadata: Metadata = {
   authors: [{ name: SITE_NAME, url: SITE_URL }],
   creator: SITE_NAME,
   publisher: SITE_NAME,
+  icons: {
+    icon: [{ url: "/favicon.ico", type: "image/x-icon", sizes: "32x32" }],
+    shortcut: "/favicon.ico",
+  },
   robots: { index: true, follow: true },
   title: "Satta of King — Results & Historical Charts",
   description:

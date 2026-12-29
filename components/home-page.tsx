@@ -3,9 +3,8 @@ import styles from "./home-page.module.css";
 import Link from "next/link";
 
 import { hindiGameName } from "@/lib/game-labels";
-import { mainGamePage } from "@/lib/main-game-pages";
-import { resultGameKey } from "@/lib/result-catalog";
-import { getMainChartColumns, getSecondChartColumns } from "@/lib/monthly-chart";
+import { marketChartHref } from "@/lib/main-game-pages";
+import { getChartMonthTabs, getMainChartColumns, getSecondChartColumns } from "@/lib/monthly-chart";
 import type { HomePageData } from "@/lib/types";
 import { useEffect, useState } from "react";
 import { ChevronIcon } from "./icons";
@@ -61,8 +60,18 @@ export default function HomePage({
   const selectedMonthKey = `${chartYear}-${String(chartMonth + 1).padStart(2, "0")}`;
   const maxYear = Number(data.chartMonthKey.slice(0, 4));
   const maxMonth = Number(data.chartMonthKey.slice(5, 7)) - 1;
+  const monthTabs = getChartMonthTabs(data.chartMonthKey);
+  const isUpcomingMonth = selectedMonthKey > data.chartMonthKey;
 
   useEffect(() => {
+    if (selectedMonthKey > data.chartMonthKey) {
+      setChartRows([]);
+      setChartHeaders(data.chartHeaders);
+      setChartUnavailable([]);
+      setChartError("");
+      setChartLoading(false);
+      return;
+    }
     if (selectedMonthKey === data.chartMonthKey) {
       setChartRows(data.chartRows);
       setChartHeaders(data.chartHeaders);
@@ -109,14 +118,6 @@ export default function HomePage({
     setMonthInput(chartMonth);
     setYearInput(chartYear);
   }, [chartMonth, chartYear]);
-  const canGoPrevious = chartYear > MIN_CHART_YEAR || chartMonth > 0;
-  const canGoNext =
-    chartYear < maxYear || (chartYear === maxYear && chartMonth < maxMonth);
-  const moveChartMonth = (offset: number) => {
-    const target = new Date(chartYear, chartMonth + offset, 1);
-    setChartMonth(target.getMonth());
-    setChartYear(target.getFullYear());
-  };
 
   return (
     <main className="bg-paper pb-[calc(84px+env(safe-area-inset-bottom))] text-ink md:pb-0">
@@ -194,7 +195,7 @@ export default function HomePage({
 
       <section id="monthly-chart" className="bg-paper py-8 text-ink sm:py-12">
         <div className="page-shell">
-          <div className={styles.monthlyChartPanel}>
+          <div id="homepage-monthly-records" className={styles.monthlyChartPanel}>
             {chartUnavailable.length > 0 && <p role="status" className="bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-950">Results temporarily unavailable for: {chartUnavailable.join(", ")}.</p>}
             <div className={styles.monthlyChartHeading}>
               <h2 id="monthly-chart-title">
@@ -221,7 +222,11 @@ export default function HomePage({
                 {chartError}
               </p>
             )}
-            {chartLoading ? (
+            {isUpcomingMonth ? (
+              <p role="status" className="px-4 py-10 text-center text-sm font-semibold text-slate-600">
+                Results for {MONTHS[chartMonth]} {chartYear} will appear when the month begins.
+              </p>
+            ) : chartLoading ? (
               <p
                 role="status"
                 className="p-10 text-center text-sm font-semibold text-slate-500"
@@ -246,38 +251,24 @@ export default function HomePage({
               View all other games on Live results
             </Link>
           </div>
-          <div className={styles.chartMonthNavigation}>
-            <button
+          <nav className={styles.chartMonthNavigation} aria-label="Chart months">
+            {monthTabs.map(tab => <button
+              key={tab.key}
               type="button"
-              disabled={!canGoPrevious}
-              onClick={() => moveChartMonth(-1)}
+              disabled={tab.year < MIN_CHART_YEAR || tab.upcoming}
+              aria-current={selectedMonthKey === tab.key ? "date" : undefined}
+              aria-controls="homepage-monthly-records"
+              onClick={() => {
+                setChartMonth(tab.month);
+                setChartYear(tab.year);
+              }}
               className={styles.chartActionButton}
             >
-              <ChevronIcon className="h-4 w-4 rotate-90" />
-              {MONTHS[(chartMonth + 11) % 12]}{" "}
-              {chartMonth === 0 ? chartYear - 1 : chartYear}
-            </button>
-            <button
-              type="button"
-              disabled={!canGoNext}
-              onClick={() => moveChartMonth(1)}
-              className={styles.chartActionButton}
-            >
-              {MONTHS[(chartMonth + 1) % 12]}{" "}
-              {chartMonth === 11 ? chartYear + 1 : chartYear}
-              <ChevronIcon className="h-4 w-4 -rotate-90" />
-            </button>
-          </div>
-          <button
-            type="button"
-            className={`${styles.chartActionButton} mt-3 w-full`}
-            onClick={() => {
-              setChartMonth(maxMonth);
-              setChartYear(maxYear);
-            }}
-          >
-            View the latest chart for {MONTHS[maxMonth]} {maxYear}
-          </button>
+              {tab.key < data.chartMonthKey && <ChevronIcon className="h-4 w-4 shrink-0 rotate-90" />}
+              <span>{tab.label}</span>
+              {tab.upcoming && <ChevronIcon className="h-4 w-4 shrink-0 -rotate-90" />}
+            </button>)}
+          </nav>
           <form
             className={styles.chartMonthPicker}
             onSubmit={(event) => {
@@ -291,7 +282,7 @@ export default function HomePage({
             }}
           >
             <p className="col-span-full text-center font-extrabold">
-              Select a month and year (Current: {MONTHS[chartMonth]} {chartYear}
+              Select a month and year (Selected: {MONTHS[chartMonth]} {chartYear}
               ).
             </p>
             <label>
@@ -370,7 +361,7 @@ function DailyGameList({
             className="grid min-h-[54px] grid-cols-[1.2fr_1fr_1fr] items-stretch border-b border-slate-400 bg-slate-50 text-black last:border-b-0"
           >
             <div className="flex min-w-0 flex-col items-center justify-center border-r border-slate-400 bg-gradient-to-b from-orange-600 to-orange-400 px-1 py-2 text-center text-sm font-extrabold sm:text-base">
-              <h3 className="uppercase leading-5"><Link href={mainGamePage(game.name)?.href ?? `/chart?market=${resultGameKey(game.name)}`} className="underline underline-offset-2 hover:text-blue-950">{game.name}</Link></h3>
+              <h3 className="uppercase leading-5"><Link href={marketChartHref(game.name)} className="underline underline-offset-2 hover:text-blue-950">{game.name}</Link></h3>
               <p className="mt-0.5 text-xs font-bold leading-4 sm:text-sm">
                 {game.time}
               </p>

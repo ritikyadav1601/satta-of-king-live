@@ -53,11 +53,16 @@
 }
 
 .chartMonthNavigation {
-  @apply mt-4 grid grid-cols-2 gap-3 sm:gap-6;
+  @apply mt-4 grid grid-cols-3 gap-2 sm:gap-6;
 }
 
 .chartActionButton {
   @apply flex min-h-12 items-center justify-center gap-2 border border-orange-800 bg-orange-700 px-3 py-3 text-center text-sm font-bold text-white transition-colors hover:bg-red-800 disabled:cursor-not-allowed disabled:border-slate-300 disabled:bg-slate-200 disabled:text-slate-500 sm:text-lg;
+}
+
+.chartMonthNavigation .chartActionButton[aria-current="date"] {
+  @apply border-orange-950 bg-orange-800;
+  box-shadow: inset 0 -3px 0 #facc15;
 }
 
 .chartMonthPicker {

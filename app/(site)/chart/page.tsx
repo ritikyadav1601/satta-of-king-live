@@ -2,6 +2,8 @@ import PageSchema from "@/components/page-schema";
 import styles from "./chart.module.css";
 import panelStyles from "@/components/content-panel.module.css";
 import Link from "next/link";
+import { permanentRedirect } from "next/navigation";
+import { mainGamePage, marketChartHref } from "@/lib/main-game-pages";
 import { createPageMetadata } from "@/lib/seo";
 import { ChartIcon, ChevronIcon, ShieldIcon } from "@/components/icons";
 import { getHomePageData } from "@/lib/content";
@@ -21,14 +23,21 @@ const pageSeo = {
     description: "Explore Satta King record charts from 2014 to {{year}}. Filter monthly and yearly result archives for Disawar, Gali, Faridabad, Ghaziabad, and Shri Ganesh.",
   };
 
-export function generateMetadata() {
+type Params = { year?: string; month?: string; market?: string | string[] };
+
+function redirectMainMarket(params: Params) {
+  if (typeof params.market === "string" && mainGamePage(params.market)) {
+    permanentRedirect(marketChartHref(params.market, params));
+  }
+}
+
+export async function generateMetadata({ searchParams }: { searchParams: Promise<Params> }) {
+  redirectMainMarket(await searchParams);
   return createPageMetadata(pageSeo);
 }
 
-type Params = { year?: string; month?: string; market?: string };
-
 function chartLink(year: number, month: number, market: string) {
-  return `/chart?${new URLSearchParams({ year: String(year), month: String(month), market })}#record-chart`;
+  return `${marketChartHref(market, { year, month })}#record-chart`;
 }
 
 export default async function ChartPage({
@@ -37,6 +46,7 @@ export default async function ChartPage({
   searchParams: Promise<Params>;
 }) {
   const params = await searchParams;
+  redirectMainMarket(params);
   const today = istDateKey();
   const currentYear = Number(today.slice(0, 4));
   const currentMonth = Number(today.slice(5, 7));
@@ -57,8 +67,8 @@ export default async function ChartPage({
   const monthKey = `${year}-${String(month).padStart(2, "0")}`;
   const data = await getHomePageData();
   const market =
-    params.market === "all" ||
-    data.markets.some((game) => game.key === params.market)
+    typeof params.market === "string" && (params.market === "all" ||
+    data.markets.some((game) => game.key === params.market))
       ? params.market!
       : "main";
   let rows = data.chartRows;
