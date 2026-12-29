@@ -4,6 +4,7 @@ import { istDateKey } from "./result-dates";
 import { MAIN_GAME_PAGES } from "./main-game-pages";
 import { FIRST_CHART_YEAR, parseYearlyChartSlug, yearlyChartHref } from "./yearly-chart";
 import { SITE_URL } from "./seo";
+import { NOINDEX_CHART_PATHS } from "@/content/chart-indexing";
 
 const PUBLIC_PATHS = ["/", "/live-results", "/chart", "/about-us", "/contact-us", "/privacy-policy", "/disclaimer"];
 
@@ -21,7 +22,7 @@ export function buildSitemap(
       const href = yearlyChartHref(market.name, year);
       const chart = parseYearlyChartSlug(href.slice("/chart/".length), today, markets);
       // Match the route's validation and omit aliases that would redirect.
-      if (chart?.href === href) paths.add(href);
+      if (chart?.href === href && !NOINDEX_CHART_PATHS.has(href)) paths.add(href);
     }
   }
 

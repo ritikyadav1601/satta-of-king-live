@@ -20,6 +20,7 @@ import { parseYearlyChartSlug } from "../lib/yearly-chart.ts";
 import { MAIN_GAME_PAGES, mainGamePage, marketChartHref, parseMainGamePage } from "../lib/main-game-pages.ts";
 import { getChartMonthTabs } from "../lib/monthly-chart.ts";
 import { readExtraGamesBoard } from "../lib/extra-game-results.ts";
+import { NOINDEX_CHART_PATHS, yearlyChartRobots } from "../content/chart-indexing.ts";
 
 test("hero server HTML includes published numbers and upcoming IST timings before effects run", () => {
   const data = getDefaultHomePageData(new Date("2026-12-29T06:00:00+05:30"));
@@ -101,7 +102,7 @@ test("market chart links use individual pages for all main games and preserve ar
 test("sitemap contains public pages and unique canonical yearly charts, excluding internal and future URLs", () => {
   const sitemap = buildSitemap(RESULT_GAMES, new Date("2026-12-31T18:29:59Z"));
   const urls = sitemap.map(entry => new URL(entry.url));
-  assert.equal(urls.length, 7 + MAIN_GAME_PAGES.length + RESULT_GAMES.length * 13);
+  assert.equal(urls.length, 7 + MAIN_GAME_PAGES.length + RESULT_GAMES.length * 13 - NOINDEX_CHART_PATHS.size);
   for (const game of MAIN_GAME_PAGES) assert.ok(urls.some(url => url.pathname === game.href));
   assert.equal(new Set(urls.map(url => url.href)).size, urls.length);
   for (const url of urls) {
@@ -119,9 +120,24 @@ test("sitemap contains public pages and unique canonical yearly charts, excludin
   }
 });
 
+test("only the 38 specified yearly charts are noindex, follow and excluded from the sitemap", () => {
+  assert.equal(NOINDEX_CHART_PATHS.size, 38);
+  const sitemap = new Set(buildSitemap(RESULT_GAMES, new Date("2026-12-29T12:00:00+05:30")).map(entry => new URL(entry.url).pathname));
+  for (const path of NOINDEX_CHART_PATHS) {
+    const chart = parseYearlyChartSlug(path.slice("/chart/".length), "2026-12-29");
+    assert.equal(chart?.href, path, path);
+    assert.deepEqual(yearlyChartRobots(path), { index: false, follow: true });
+    assert.ok(!sitemap.has(path), path);
+  }
+  for (const path of ["/", "/chart", "/live-results", "/chart/disawar-2016", "/chart/gali-2019", "/chart/faridabad-2016", "/chart/ghaziabad-2014", "/chart/sadar-bazar-2016", "/chart/agra-2021", "/chart/gwalior-2023", "/chart/mathura-2015", ...MAIN_GAME_PAGES.map(game => game.href)]) {
+    assert.deepEqual(yearlyChartRobots(path), { index: true, follow: true });
+    assert.ok(sitemap.has(path), path);
+  }
+});
+
 test("sitemap adds the new year's archives at IST midnight and validates custom market routes", () => {
   const sitemap = buildSitemap(RESULT_GAMES, new Date("2026-12-31T18:30:00Z"));
-  assert.equal(sitemap.length, 7 + MAIN_GAME_PAGES.length + RESULT_GAMES.length * 14);
+  assert.equal(sitemap.length, 7 + MAIN_GAME_PAGES.length + RESULT_GAMES.length * 14 - NOINDEX_CHART_PATHS.size);
   assert.ok(sitemap.some(entry => entry.url.endsWith("/chart/disawar-2027")));
   const custom = buildSitemap([
     ...RESULT_GAMES,

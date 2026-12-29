@@ -1,5 +1,6 @@
 import PageSchema from "@/components/page-schema";
 import { createPageMetadata } from "@/lib/seo";
+import { yearlyChartRobots } from "@/content/chart-indexing";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
@@ -21,11 +22,14 @@ const getMarkets = cache(getResultCatalog);
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const chart = parseYearlyChartSlug((await params).slug, istDateKey(), await getMarkets());
   if (!chart) notFound();
-  return createPageMetadata({
-    title: `${chart.game.name} Satta King Chart ${chart.year} – Yearly Record | Satta Of King`,
-    description: `View available ${chart.game.name} results for ${chart.year} in a date-wise January to December yearly chart. Browse previous years and monthly records.`,
-    path: chart.href,
-  });
+  return {
+    ...createPageMetadata({
+      title: `${chart.game.name} Satta King Chart ${chart.year} – Yearly Record | Satta Of King`,
+      description: `View available ${chart.game.name} results for ${chart.year} in a date-wise January to December yearly chart. Browse previous years and monthly records.`,
+      path: chart.href,
+    }),
+    robots: yearlyChartRobots(chart.href),
+  };
 }
 
 export default async function YearlyChartPage({ params }: Props) {
