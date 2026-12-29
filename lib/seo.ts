@@ -76,6 +76,29 @@ export function createHomepageSchema(content: PageSeo, faqs: readonly Faq[], now
   };
 }
 
+export function createChartSchema(content: PageSeo, faqs: readonly Faq[], now = new Date()) {
+  const page = createPageSchema(content, "CollectionPage", now);
+  const faqId = `${page.url}#chart-faq`;
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      { ...page, inLanguage: ["hi-Latn", "en"], hasPart: { "@id": faqId } },
+      {
+        "@type": "FAQPage",
+        "@id": faqId,
+        url: faqId,
+        isPartOf: { "@id": page["@id"] },
+        inLanguage: ["hi-Latn", "en"],
+        mainEntity: faqs.map(faq => ({
+          "@type": "Question",
+          name: resolveLiveCopy(faq.question, now),
+          acceptedAnswer: { "@type": "Answer", text: resolveLiveCopy(faq.answer, now) },
+        })),
+      },
+    ],
+  };
+}
+
 export function serializeSchema(data: object) {
   return JSON.stringify(data).replace(/</g, "\\u003c");
 }

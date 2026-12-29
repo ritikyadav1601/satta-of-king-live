@@ -1,8 +1,5 @@
 import { createPageMetadata, createPageSchema, serializeSchema } from "@/lib/seo";
 import LiveResultsBoard from "@/components/live-results-board";
-import FloatingWhatsApp from "@/components/floating-whatsapp";
-import { getSiteContent } from "@/lib/site-content";
-import { getDefaultHomePageData } from "@/lib/default-data";
 import { LiveResultsGuide, LiveResultsIntro } from "@/components/live-results-content";
 import { connectToResultsDatabase } from "@/lib/mongodb";
 import { readExtraGamesBoard } from "@/lib/extra-game-results";
@@ -35,10 +32,9 @@ export default async function LiveResultsPage() {
   let unavailable = false;
   let sourceUpdatedAt: string | null = null;
   let fetchedAt: string | null = null;
-  const [extraResult, mainResult, contactResult] = await Promise.allSettled([
+  const [extraResult, mainResult] = await Promise.allSettled([
     connectToResultsDatabase("extra").then(connection => readExtraGamesBoard(connection, catalog, today)),
     getResultFeed(yesterday, today),
-    getSiteContent().then(content => content.contact.whatsappNumber),
   ]);
   if (extraResult.status === "fulfilled") {
     extraGames = extraResult.value.games;
@@ -59,13 +55,12 @@ export default async function LiveResultsPage() {
   }
   if (extraResult.status === "fulfilled" || mainResult.status === "fulfilled") fetchedAt = new Date().toISOString();
   const games = mergeLiveBoardGames(extraGames, mainRecords, today);
-  const whatsappNumber = contactResult.status === "fulfilled" ? contactResult.value : getDefaultHomePageData().contact.whatsappNumber;
   const pageSchema = {
     ...createPageSchema({ ...pageSeo, title: "All Markets Live Board" }, "CollectionPage"),
     inLanguage: ["hi-Latn", "en"],
   };
   return (
-    <main className="bg-paper pb-[calc(100px+env(safe-area-inset-bottom))] text-ink">
+    <main className="bg-paper pb-10 text-ink">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeSchema(pageSchema) }} />
       <div className="page-shell py-5 sm:py-7">
         <LiveResultsIntro />
@@ -85,7 +80,6 @@ export default async function LiveResultsPage() {
         </section>
         <LiveResultsGuide today={today} />
       </div>
-      <FloatingWhatsApp phoneNumber={whatsappNumber} />
     </main>
   );
 }

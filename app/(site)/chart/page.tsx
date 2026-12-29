@@ -1,10 +1,10 @@
-import PageSchema from "@/components/page-schema";
+import { chartPageSeo as pageSeo, getChartPageFaqs } from "@/content/chart-page";
 import styles from "./chart.module.css";
 import panelStyles from "@/components/content-panel.module.css";
 import Link from "next/link";
 import { permanentRedirect } from "next/navigation";
 import { mainGamePage, marketChartHref } from "@/lib/main-game-pages";
-import { createPageMetadata } from "@/lib/seo";
+import { createChartSchema, createPageMetadata, serializeSchema } from "@/lib/seo";
 import { ChartIcon, ChevronIcon, ShieldIcon } from "@/components/icons";
 import { getHomePageData } from "@/lib/content";
 import { getMainChartColumns } from "@/lib/monthly-chart";
@@ -17,11 +17,6 @@ import { ChartArchiveDetails, ChartReadingGuide } from "@/components/chart-conte
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
-const pageSeo = {
-    path: "/chart",
-    title: "Satta King Record Chart 2014–{{year}} | Monthly & Yearly Archive",
-    description: "Explore Satta King record charts from 2014 to {{year}}. Filter monthly and yearly result archives for Disawar, Gali, Faridabad, Ghaziabad, and Shri Ganesh.",
-  };
 
 type Params = { year?: string; month?: string; market?: string | string[] };
 
@@ -135,10 +130,11 @@ export default async function ChartPage({
     { length: currentYear - MIN_YEAR + 1 },
     (_, index) => currentYear - index,
   );
+  const schema = createChartSchema(pageSeo, getChartPageFaqs({ firstYear: MIN_YEAR, currentYear, monthLabel: `${MONTHS[month - 1]} ${year}` }));
 
   return (
     <main className="bg-paper text-ink">
-      <PageSchema content={pageSeo} type="CollectionPage" />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeSchema(schema) }} />
       <ResultsRefresh enabled={monthKey === today.slice(0, 7)} />
       <a
         href="#chart-filters"
@@ -164,7 +160,7 @@ export default async function ChartPage({
           </div>
           <div>
             <h1 className="font-display text-2xl font-extrabold tracking-tight sm:text-4xl">
-              Satta King Record Chart {MIN_YEAR}–{currentYear} – Monthly &amp; Yearly Archive
+              {`Satta King Record Chart ${MIN_YEAR}–${currentYear} – Monthly & Yearly Archive`}
             </h1>
             <p lang="hi" className="mt-2 text-lg font-bold text-orange-900">
               सट्टा किंग चार्ट रिकॉर्ड · {MIN_YEAR} से {currentYear}
@@ -173,7 +169,7 @@ export default async function ChartPage({
               <strong>SattaOfKing.com</strong> ke is dedicated historical archive par aap{" "}
               <strong>{MIN_YEAR} se {currentYear}</strong> tak ke sabhi{" "}
               <strong>Satta King monthly aur yearly record charts</strong> date-wise check kar sakte hain.
-              Aaj ke live updates aur 118+ games ka real-time status dekhne ke liye hamare{" "}
+              Aaj ke live updates aur 120+ games ka real-time status dekhne ke liye hamare{" "}
               <Link href="/live-results" className="font-bold text-brand-700 underline underline-offset-4">All Markets Live Results Board</Link>{" "}
               par jayein.
             </p>

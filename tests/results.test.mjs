@@ -13,7 +13,8 @@ import { parseFastResults, gamesForDate } from "../lib/fast-results-parser.ts";
 import { resolveLiveCopy } from "../lib/site-copy.ts";
 import { getDefaultHomePageData } from "../lib/default-data.ts";
 import { getInformationPage } from "../lib/information-pages.ts";
-import { createHomepageSchema, createPageMetadata, createPageSchema, serializeSchema, siteSchema, SITE_URL } from "../lib/seo.ts";
+import { createChartSchema, createHomepageSchema, createPageMetadata, createPageSchema, serializeSchema, siteSchema, SITE_URL } from "../lib/seo.ts";
+import { chartPageSeo, getChartPageFaqs } from "../content/chart-page.ts";
 import { buildSitemap } from "../lib/sitemap.ts";
 import { parseYearlyChartSlug } from "../lib/yearly-chart.ts";
 import { MAIN_GAME_PAGES, mainGamePage, marketChartHref, parseMainGamePage } from "../lib/main-game-pages.ts";
@@ -244,6 +245,26 @@ test("homepage schema links distinct site, organization, page and FAQ entities t
   assert.ok(encoded.includes("2014 to 2027"));
   assert.ok(!encoded.includes("</script>"));
   assert.equal(JSON.parse(encoded)["@graph"][1].mainEntity[0].acceptedAnswer.text, "Records 2014 to 2027. </script>");
+});
+
+test("chart metadata and Hinglish schema use dynamic years and the exact visible FAQs", () => {
+  const now = new Date("2026-12-31T18:30:00Z");
+  const props = { firstYear: 2014, currentYear: 2027, monthLabel: "November 2024" };
+  const faqs = getChartPageFaqs(props);
+  const metadata = createPageMetadata(chartPageSeo, now);
+  assert.equal(metadata.title, "Satta King Record Chart 2014–2027 | Monthly & Yearly Archive");
+  assert.match(metadata.description, /^2014 se 2027 tak/);
+  const schema = createChartSchema(chartPageSeo, faqs, now);
+  const [page, faq] = schema["@graph"];
+  assert.equal(page["@type"], "CollectionPage");
+  assert.deepEqual(page.inLanguage, ["hi-Latn", "en"]);
+  assert.equal(page.url, metadata.alternates.canonical);
+  assert.equal(page.hasPart["@id"], faq["@id"]);
+  assert.equal(faq.isPartOf["@id"], page["@id"]);
+  assert.equal(faq.mainEntity.length, 4);
+  assert.match(faq.mainEntity[0].acceptedAnswer.text, /14 saalon/);
+  assert.match(faq.mainEntity[1].acceptedAnswer.text, /November 2024/);
+  assert.deepEqual(faq.mainEntity.map(entry => ({ question: entry.name, answer: entry.acceptedAnswer.text })), faqs);
 });
 
 test("page metadata resolves the same IST date across search and social previews", () => {
