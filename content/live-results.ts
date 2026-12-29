@@ -2,12 +2,12 @@ export const marketShifts = [
   {
     title: "Morning & Noon Shift Markets",
     time: "01:00 AM – 02:30 PM",
-    description: "Subah ke slots mein Noida King, Bikaner Super, Desawar, Chotta Bazar, New Punjab, Royal Bazar, Gaj Kesri, Kaal Bhairav, Agra Bazar, aur Kalka Bazar ke declared numbers update hote hain.",
+    description: "Subah ke slots mein Noida King, Bikaner Super, Disawar, Chotta Bazar, New Punjab, Royal Bazar, Gaj Kesri, Kaal Bhairav, Agra Bazar, aur Kalka Bazar ke declared numbers update hote hain.",
   },
   {
     title: "Afternoon & Evening Markets",
     time: "02:40 PM – 07:55 PM",
-    description: "Dopahar aur shaam ke samay Meerut City, Delhi Bazar, Taj, Super Bazar, Shri Ganesh, Ghaziabad Din, Faridabad, Old Faridabad, Desawar Saam, Punjab King, Gurgaon, aur Paras ka live status dekha ja sakta hai.",
+    description: "Dopahar aur shaam ke samay Meerut City, Delhi Bazar, Taj, Super Bazar, Shri Ganesh, Ghaziabad Din, Faridabad, Old Faridabad, Disawar Saam, Punjab King, Gurgaon, aur Paras ka live status dekha ja sakta hai.",
   },
   {
     title: "Night Shift Markets",

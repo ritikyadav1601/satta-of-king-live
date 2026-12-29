@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { mainGamePage } from "@/lib/main-game-pages";
 import ResultsRefresh from "./results-refresh";
 import WaitingClock from "./waiting-clock";
 import type { FastGame } from "@/lib/fast-results-parser";
@@ -35,7 +37,7 @@ export default function LiveResultsBoard({ games, today, yesterday, sourceUpdate
           <button type="button" onClick={() => router.refresh()} className="min-h-11 px-3 font-bold text-brand-700 underline underline-offset-2">Refresh results</button>
         </div>
         {unavailable ? (
-          <p role="status" className="mb-3 border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">Results are temporarily unavailable. The game list is shown below; retrying automatically.</p>
+          <p role="status" className="mb-3 border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">Some results are temporarily unavailable. Available results are shown below; retrying automatically.</p>
         ) : stale && (
           <p role="status" className="mb-3 border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">Updates are delayed. Showing the last saved data{fetchedAt ? ` from ${updatedLabel(fetchedAt)} IST` : ""}.</p>
         )}
@@ -57,7 +59,7 @@ export default function LiveResultsBoard({ games, today, yesterday, sourceUpdate
             {filtered.map(game => (
               <tr key={game.key} className="bg-slate-50 even:bg-white">
                 <th scope="row" className="border border-slate-400 bg-gradient-to-b from-orange-600 to-orange-400 px-2 py-3 text-sm font-extrabold text-black sm:text-base">
-                  <span className="block break-words">{game.name}</span>
+                  {mainGamePage(game.name) ? <Link href={mainGamePage(game.name)!.href} className="block break-words underline underline-offset-2 hover:text-blue-950">{game.name}</Link> : <span className="block break-words">{game.name}</span>}
                   <span className="mt-1 block text-xs font-bold sm:text-sm">{game.time}</span>
                 </th>
                 <td className="border border-slate-400 px-1 text-xl font-extrabold tabular-nums text-black sm:text-2xl">{game.yesterday ?? <span aria-label="No result available">--</span>}</td>

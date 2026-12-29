@@ -61,8 +61,8 @@ export async function readLuckyResults(connection: Connection, keys: Set<string>
   return mergeLuckyResults(dated, snapshots, keys, from, to);
 }
 
-export async function readExtraResults(connection: Connection, keys: Set<string>, from: string, to: string): Promise<ResultRecord[]> {
-  const games = await connection.collection("games").find({ isActive: true }, { projection: { name: 1 } }).toArray();
+export async function readExtraResults(connection: Connection, keys: Set<string>, from: string, to: string, activeGames?: Row[]): Promise<ResultRecord[]> {
+  const games = activeGames ?? await connection.collection("games").find({ isActive: true }, { projection: { name: 1 } }).toArray();
   const selected = games.filter(game => keys.has(resultGameKey(String(game.name ?? ""))));
   const gameKeys = new Map(selected.map(game => [String(game._id), resultGameKey(String(game.name))]));
   const ids = selected.map(game => game._id);

@@ -5,7 +5,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import LiveResultCards from "../components/live-result-cards.tsx";
 import WaitingClock from "../components/waiting-clock.tsx";
 import { mergeLuckyResults, normalizeDatedResults, readLuckyResults, readExtraResults, mergeResultSources } from "../lib/shared-results.ts";
-import { RESULT_GAMES } from "../lib/game-config.ts";
+import { MAIN_RESULT_GAMES, RESULT_GAMES } from "../lib/game-config.ts";
+import { resultGameKey } from "../lib/result-catalog.ts";
+import { mergeLiveBoardGames } from "../lib/live-board-games.ts";
 import { getHeroGames } from "../lib/result-highlights.ts";
 import { parseFastResults, gamesForDate } from "../lib/fast-results-parser.ts";
 import { resolveLiveCopy } from "../lib/site-copy.ts";
@@ -16,6 +18,7 @@ import { buildSitemap } from "../lib/sitemap.ts";
 import { parseYearlyChartSlug } from "../lib/yearly-chart.ts";
 import { MAIN_GAME_PAGES, mainGamePage, marketChartHref, parseMainGamePage } from "../lib/main-game-pages.ts";
 import { getChartMonthTabs } from "../lib/monthly-chart.ts";
+import { readExtraGamesBoard } from "../lib/extra-game-results.ts";
 
 test("hero server HTML includes published numbers and upcoming IST timings before effects run", () => {
   const data = getDefaultHomePageData(new Date("2026-12-29T06:00:00+05:30"));
@@ -363,6 +366,91 @@ test("extra archive links the same ObjectId and string game references", async (
   assert.equal(rows[0].game, "shri-ganesh");
   assert.equal(rows[0].resultNumber, "05");
   assert.deepEqual(calls[1].filter.game.$in, [id, "shared-game-id"]);
+});
+
+test("extra game board reads dated database numbers and timings without fetching snapshots or writing", async () => {
+  const calls = [];
+  const gameId = { toString: () => "kalka-id" };
+  const catalog = [
+    { key: "old-kalka-code", name: "KALKA BAZAR", time: "01:00 PM" },
+    { key: "sv", name: "SAVERA", time: "02:30 PM" },
+    { key: "removed", name: "INACTIVE MARKET", time: "03:00 PM" },
+  ];
+  const data = {
+    games: [{ _id: gameId, name: "KALKA BAZAR", resultTime: "14:30:00" }, { _id: "savera-id", name: "SAVERA", resultTime: "14:30:00" }],
+    gameresults: [
+      { game: "kalka-id", resultDate: "2026-12-28", result: "38", updatedAt: "2026-12-28T09:49:05Z" },
+      { game: gameId, resultDate: "2026-12-29", result: "7", updatedAt: "2026-12-29T09:00:00Z" },
+      { game: "kalka-id", resultDate: "2026-12-29", result: "00", updatedAt: "2026-12-29T09:01:00Z" },
+      { game: "savera-id", resultDate: "2026-12-28", result: "47" },
+      { game: "savera-id", resultDate: "2026-12-29", result: "--" },
+      { game: "savera-id", resultDate: "2026-12-30", result: "99" },
+    ],
+  };
+  const db = fakeDatabase(data, calls);
+  const board = await readExtraGamesBoard(db, catalog, "2026-12-29");
+  assert.deepEqual(board.games, [
+    { key: "old-kalka-code", name: "KALKA BAZAR", time: "02:30 PM", yesterday: "38", today: "00" },
+    { key: "sv", name: "SAVERA", time: "02:30 PM", yesterday: "47", today: null },
+  ]);
+  assert.equal(board.sourceUpdatedAt, "2026-12-29T09:01:00.000Z");
+  assert.deepEqual(calls.map(call => call.collection), ["games", "gameresults"]);
+  assert.deepEqual(calls[0].filter, { isActive: true });
+  assert.deepEqual(calls[1].filter.resultDate, { $gte: "2026-12-28", $lte: "2026-12-29" });
+  data.gameresults.push({ game: "savera-id", resultDate: "2026-12-29", result: "09" });
+  assert.equal((await readExtraGamesBoard(db, catalog, "2026-12-29")).games[1].today, "09");
+});
+
+test("extra game board keeps results on their dates across IST New Year", async () => {
+  const db = fakeDatabase({
+    games: [{ _id: "kalka-id", name: "KALKA BAZAR", resultTime: "14:30:00" }],
+    gameresults: [
+      { game: "kalka-id", resultDate: "2026-12-30", result: "11" },
+      { game: "kalka-id", resultDate: "2026-12-31", result: "22" },
+    ],
+  });
+  const catalog = [{ key: "kb", name: "KALKA BAZAR", time: "02:30 PM" }];
+  const today = "2027-01-01";
+  const board = await readExtraGamesBoard(db, catalog, today);
+  assert.equal(board.yesterday, "2026-12-31");
+  assert.equal(board.games[0].yesterday, "22");
+  assert.equal(board.games[0].today, null);
+});
+
+test("live board includes all twelve main markets once and main records override extra aliases", () => {
+  const extras = [
+    { key: "ds", name: "DESAWAR", time: "06:00 AM", yesterday: "99", today: "99" },
+    { key: "ds-again", name: "Disawer", time: "06:00 AM", yesterday: "88", today: "88" },
+    { key: "dw", name: "DWARKA BAZAR", time: "10:00 PM", yesterday: "77", today: "77" },
+    { key: "gb", name: "GHAZIABAD", time: "09:00 PM", yesterday: "66", today: "66" },
+    { key: "kb", name: "KALKA BAZAR", time: "02:30 PM", yesterday: "38", today: null },
+    { key: "sd", name: "DESAWAR SAAM", time: "05:00 PM", yesterday: "12", today: null },
+    { key: "sd-again", name: "DISAWAR SAAM", time: "05:00 PM", yesterday: "12", today: null },
+  ];
+  const today = "2026-12-29";
+  const records = [
+    { game: "disawer", date: today, resultNumber: "00" },
+    { game: "disawer", date: "2026-12-28", resultNumber: "82" },
+    { game: "dwarka", date: "2026-12-28", resultNumber: "83" },
+  ];
+  const games = mergeLiveBoardGames(extras, records, today);
+  assert.equal(games.length, 14);
+  assert.equal(new Set(games.map(game => game.key)).size, games.length);
+  for (const main of MAIN_RESULT_GAMES) {
+    const matching = games.filter(game => resultGameKey(game.name) === main.key);
+    assert.equal(matching.length, 1, main.name);
+    assert.equal(matching[0].name, main.name);
+    assert.equal(matching[0].time, main.time);
+  }
+  assert.deepEqual(games.find(game => game.key === "disawer"), { key: "disawer", name: "Disawar", time: "05:00 AM", yesterday: "82", today: "00" });
+  assert.equal(games.find(game => game.key === "dwarka").today, null);
+  assert.equal(games.find(game => game.name === "KALKA BAZAR").yesterday, "38");
+  assert.equal(games.filter(game => game.name.toLowerCase() === "disawar saam").length, 1);
+  assert.ok(games.every(game => !/desawar|desawer|disawer/i.test(game.name)));
+  assert.deepEqual(games.slice(0, 12).map(game => game.name), MAIN_RESULT_GAMES.map(game => game.name));
+  assert.equal(games[12].name, "KALKA BAZAR");
+  assert.equal(mergeLiveBoardGames([], [], today).length, 12);
+  assert.equal(mergeLiveBoardGames(extras, [{ game: "disawer", date: "2026-12-31", resultNumber: "42" }], "2027-01-01").find(game => game.key === "disawer").yesterday, "42");
 });
 
 test("feed routes all built-in markets to Lucky and preserves imported history without writing", async () => {

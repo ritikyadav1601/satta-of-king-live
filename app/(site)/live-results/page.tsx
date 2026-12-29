@@ -1,9 +1,16 @@
 import PageSchema from "@/components/page-schema";
 import { createPageMetadata } from "@/lib/seo";
 import LiveResultsBoard from "@/components/live-results-board";
+import FloatingWhatsApp from "@/components/floating-whatsapp";
+import { getSiteContent } from "@/lib/site-content";
+import { getDefaultHomePageData } from "@/lib/default-data";
 import { LiveResultsGuide, LiveResultsIntro } from "@/components/live-results-content";
-import { getFastResults } from "@/lib/fast-results";
-import { gamesForDate } from "@/lib/fast-results-parser";
+import { connectToResultsDatabase } from "@/lib/mongodb";
+import { readExtraGamesBoard } from "@/lib/extra-game-results";
+import { mergeLiveBoardGames } from "@/lib/live-board-games";
+import { getResultFeed, type ResultRecord } from "@/lib/results";
+import { mainGamePage } from "@/lib/main-game-pages";
+import type { FastGame } from "@/lib/fast-results-parser";
 import catalog from "@/lib/fast-games.json";
 import { istDateKey } from "@/lib/result-dates";
 
@@ -20,20 +27,42 @@ export function generateMetadata() {
 }
 
 export default async function LiveResultsPage() {
-  const { snapshot, unavailable } = await getFastResults();
   const today = istDateKey();
   const yesterday = istDateKey(
     new Date(new Date(`${today}T00:00:00+05:30`).getTime() - 86400000),
   );
-  const games = snapshot
-    ? gamesForDate(snapshot, today)
-    : catalog.map((game) => ({ ...game, today: null, yesterday: null }));
-  const stale =
-    !snapshot ||
-    Date.now() - new Date(snapshot.fetchedAt).getTime() > 180000 ||
-    snapshot.date !== today;
+  let extraGames: FastGame[] = catalog.map(game => ({ ...game, today: null, yesterday: null }));
+  let mainRecords: ResultRecord[] = [];
+  let unavailable = false;
+  let sourceUpdatedAt: string | null = null;
+  let fetchedAt: string | null = null;
+  const [extraResult, mainResult, contactResult] = await Promise.allSettled([
+    connectToResultsDatabase("extra").then(connection => readExtraGamesBoard(connection, catalog, today)),
+    getResultFeed(yesterday, today),
+    getSiteContent().then(content => content.contact.whatsappNumber),
+  ]);
+  if (extraResult.status === "fulfilled") {
+    extraGames = extraResult.value.games;
+    sourceUpdatedAt = extraResult.value.sourceUpdatedAt;
+  } else {
+    unavailable = true;
+  }
+  if (mainResult.status === "fulfilled") {
+    mainRecords = mainResult.value.records;
+    unavailable ||= mainResult.value.unavailableMarkets.some(name => mainGamePage(name));
+    for (const record of mainRecords) {
+      if (!mainGamePage(record.game) || !record.updatedAt || Number.isNaN(record.updatedAt.getTime())) continue;
+      const updatedAt = record.updatedAt.toISOString();
+      if (!sourceUpdatedAt || updatedAt > sourceUpdatedAt) sourceUpdatedAt = updatedAt;
+    }
+  } else {
+    unavailable = true;
+  }
+  if (extraResult.status === "fulfilled" || mainResult.status === "fulfilled") fetchedAt = new Date().toISOString();
+  const games = mergeLiveBoardGames(extraGames, mainRecords, today);
+  const whatsappNumber = contactResult.status === "fulfilled" ? contactResult.value : getDefaultHomePageData().contact.whatsappNumber;
   return (
-    <main className="bg-paper pb-10 text-ink">
+    <main className="bg-paper pb-[calc(100px+env(safe-area-inset-bottom))] text-ink">
       <PageSchema content={pageSeo} type="CollectionPage" />
       <div className="page-shell py-5 sm:py-7">
         <LiveResultsIntro />
@@ -45,14 +74,15 @@ export default async function LiveResultsPage() {
             games={games}
             today={today}
             yesterday={yesterday}
-            fetchedAt={snapshot?.fetchedAt ?? null}
-            sourceUpdatedAt={snapshot?.sourceUpdatedAt ?? null}
-            stale={stale}
+            fetchedAt={fetchedAt}
+            sourceUpdatedAt={sourceUpdatedAt}
+            stale={false}
             unavailable={unavailable}
           />
         </section>
         <LiveResultsGuide today={today} />
       </div>
+      <FloatingWhatsApp phoneNumber={whatsappNumber} />
     </main>
   );
 }
