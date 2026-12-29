@@ -1,5 +1,4 @@
-import PageSchema from "@/components/page-schema";
-import { createPageMetadata } from "@/lib/seo";
+import { createPageMetadata, createPageSchema, serializeSchema } from "@/lib/seo";
 import LiveResultsBoard from "@/components/live-results-board";
 import FloatingWhatsApp from "@/components/floating-whatsapp";
 import { getSiteContent } from "@/lib/site-content";
@@ -19,7 +18,7 @@ export const revalidate = 0;
 const pageSeo = {
     path: "/live-results",
     title: "Satta King All Markets Live Result Today | Superfast Board",
-    description: "Check Satta King all markets live result today with instant search. View yesterday & today declared numbers and IST result timings for 118+ games.",
+    description: "Check Satta King all markets live result today with instant search. View yesterday & today declared numbers and IST result timings for 123+ games.",
   };
 
 export function generateMetadata() {
@@ -61,9 +60,13 @@ export default async function LiveResultsPage() {
   if (extraResult.status === "fulfilled" || mainResult.status === "fulfilled") fetchedAt = new Date().toISOString();
   const games = mergeLiveBoardGames(extraGames, mainRecords, today);
   const whatsappNumber = contactResult.status === "fulfilled" ? contactResult.value : getDefaultHomePageData().contact.whatsappNumber;
+  const pageSchema = {
+    ...createPageSchema({ ...pageSeo, title: "All Markets Live Board" }, "CollectionPage"),
+    inLanguage: ["hi-Latn", "en"],
+  };
   return (
     <main className="bg-paper pb-[calc(100px+env(safe-area-inset-bottom))] text-ink">
-      <PageSchema content={pageSeo} type="CollectionPage" />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeSchema(pageSchema) }} />
       <div className="page-shell py-5 sm:py-7">
         <LiveResultsIntro />
         <section aria-labelledby="live-board-title" className="mt-7 border-t border-slate-200 pt-6 sm:mt-9">

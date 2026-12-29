@@ -58,7 +58,7 @@ export default function LiveResultsBoard({ games, today, yesterday, sourceUpdate
           <tbody>
             {filtered.map(game => (
               <tr key={game.key} className="bg-slate-50 even:bg-white">
-                <th scope="row" className="border border-slate-400 bg-gradient-to-b from-orange-600 to-orange-400 px-2 py-3 text-sm font-extrabold text-black sm:text-base">
+                <th scope="row" className="border border-slate-400 bg-gradient-to-b from-orange-600 to-orange-400 px-2 py-3 text-sm font-extrabold uppercase text-black sm:text-base">
                   {mainGamePage(game.name) ? <Link href={mainGamePage(game.name)!.href} className="block break-words underline underline-offset-2 hover:text-blue-950">{game.name}</Link> : <span className="block break-words">{game.name}</span>}
                   <span className="mt-1 block text-xs font-bold sm:text-sm">{game.time}</span>
                 </th>

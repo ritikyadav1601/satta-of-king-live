@@ -13,7 +13,7 @@ import { parseFastResults, gamesForDate } from "../lib/fast-results-parser.ts";
 import { resolveLiveCopy } from "../lib/site-copy.ts";
 import { getDefaultHomePageData } from "../lib/default-data.ts";
 import { getInformationPage } from "../lib/information-pages.ts";
-import { createPageMetadata, createPageSchema, serializeSchema, SITE_URL } from "../lib/seo.ts";
+import { createHomepageSchema, createPageMetadata, createPageSchema, serializeSchema, siteSchema, SITE_URL } from "../lib/seo.ts";
 import { buildSitemap } from "../lib/sitemap.ts";
 import { parseYearlyChartSlug } from "../lib/yearly-chart.ts";
 import { MAIN_GAME_PAGES, mainGamePage, marketChartHref, parseMainGamePage } from "../lib/main-game-pages.ts";
@@ -219,6 +219,31 @@ test("canonical metadata and page schema use the same page URL and escape script
   const serialized = serializeSchema(payload);
   assert.ok(!serialized.includes("<"));
   assert.deepEqual(JSON.parse(serialized), payload);
+});
+
+test("homepage schema links distinct site, organization, page and FAQ entities to visible FAQs", () => {
+  const now = new Date("2026-12-31T18:30:00Z");
+  const data = getDefaultHomePageData(now);
+  const schema = createHomepageSchema(data.seo, data.faqs, now);
+  const nodes = [...siteSchema["@graph"], ...schema["@graph"]];
+  assert.equal(new Set(nodes.map(node => node["@id"])).size, nodes.length);
+  const website = nodes.find(node => node["@type"] === "WebSite");
+  const organization = nodes.find(node => node["@type"] === "Organization");
+  const page = nodes.find(node => node["@type"] === "WebPage");
+  const faq = nodes.find(node => node["@type"] === "FAQPage");
+  assert.equal(website.name, "SattaOfKing");
+  assert.deepEqual(website.inLanguage, ["hi-Latn", "hi", "en"]);
+  assert.equal(website.publisher["@id"], organization["@id"]);
+  assert.equal(page.isPartOf["@id"], website["@id"]);
+  assert.equal(page.hasPart["@id"], faq["@id"]);
+  assert.equal(faq.isPartOf["@id"], page["@id"]);
+  assert.equal(faq.mainEntity.length, 8);
+  assert.deepEqual(faq.mainEntity.map(entry => ({ question: entry.name, answer: entry.acceptedAnswer.text })), data.faqs);
+  const custom = [{ question: "Charts {{year}}?", answer: "Records 2014 to {{year}}. </script>" }];
+  const encoded = serializeSchema(createHomepageSchema(data.seo, custom, now));
+  assert.ok(encoded.includes("2014 to 2027"));
+  assert.ok(!encoded.includes("</script>"));
+  assert.equal(JSON.parse(encoded)["@graph"][1].mainEntity[0].acceptedAnswer.text, "Records 2014 to 2027. </script>");
 });
 
 test("page metadata resolves the same IST date across search and social previews", () => {
@@ -453,28 +478,55 @@ test("live board includes all twelve main markets once and main records override
   assert.equal(mergeLiveBoardGames(extras, [{ game: "disawer", date: "2026-12-31", resultNumber: "42" }], "2027-01-01").find(game => game.key === "disawer").yesterday, "42");
 });
 
-test("feed routes all built-in markets to Lucky and preserves imported history without writing", async () => {
+test("feed routes five markets to the main database, retains older archives and isolates source failures", async () => {
   process.env.MONGODB_URI = "mongodb://127.0.0.1/test-content";
   process.env.LUCKY_MONGODB_URI = "mongodb://127.0.0.1/test-lucky";
   process.env.EXTRA_GAMES_MONGODB_URI = "mongodb://127.0.0.1/test-extra";
+  process.env.MAIN_GAMES_MONGODB_URI = "mongodb://127.0.0.1/test-main";
   const { default: mongoose } = await import("mongoose");
   const { SiteContent } = await import("../lib/models/site-content.ts");
   const calls = [];
   const extra = fakeDatabase({ games: [{ _id: "extra-id", name: "DELHI BAZAR" }], gameresults: [{ game: "extra-id", resultDate: to, result: "99" }] }, calls);
   const lucky = fakeDatabase({ results: [record("delhi-bazar", "04")], externalgames: [] }, calls);
-  const content = fakeDatabase({ lucky_website_results: [record("agra", "33", undefined, "2026-12-01")] }, calls);
+  const mainKeys = new Set(["gwalior", "delhi-matka", "agra", "alwar", "dwarka"]);
+  const mainData = {
+    games: Array.from(mainKeys, key => ({ _id: `${key}-id`, name: key })),
+    gameresults: Array.from(mainKeys, key => ({ game: `${key}-id`, resultDate: to, result: "71" })),
+  };
+  const mainCalls = [];
+  const main = fakeDatabase(mainData, mainCalls);
+  let mainUnavailable = false;
+  const mainConnection = { collection(name) { if (mainUnavailable) throw new Error("Main feed unavailable"); return main.collection(name); } };
+  const connected = [];
+  const content = fakeDatabase({ lucky_website_results: [record("agra", "33", undefined, "2026-12-01"), record("agra", "99")] }, calls);
   const original = { connect: mongoose.connect, createConnection: mongoose.createConnection, findOne: SiteContent.findOne };
   mongoose.connect = async () => ({ connection: content });
-  mongoose.createConnection = uri => ({ asPromise: async () => uri.includes("test-lucky") ? lucky : extra });
+  mongoose.createConnection = uri => {
+    connected.push(uri);
+    return { asPromise: async () => uri.includes("test-main") ? mainConnection : uri.includes("test-lucky") ? lucky : extra };
+  };
   SiteContent.findOne = () => ({ select() { return this; }, lean: async () => null });
   try {
-    const { getResultFeed, resultSource } = await import("../lib/results.ts");
-    for (const game of RESULT_GAMES) assert.equal(resultSource(game.key), "lucky", game.key);
+    const { getResultFeed, getResultRecords, resultSource } = await import("../lib/results.ts");
+    for (const game of RESULT_GAMES) assert.equal(resultSource(game.key), mainKeys.has(game.key) ? "main" : "lucky", game.key);
+    assert.equal(resultSource("Gwalior Bazar"), "main");
+    assert.equal(resultSource("Dwarka Bazar"), "main");
     assert.equal(resultSource("custom-market"), "manual");
     const feed = await getResultFeed(from, to);
     assert.equal(feed.records.find(row => row.game === "delhi-bazar").resultNumber, "04");
     assert.equal(feed.records.find(row => row.game === "agra").resultNumber, "33");
+    for (const key of mainKeys) assert.equal(feed.records.find(row => row.game === key && row.date === to).resultNumber, "71", key);
+    assert.ok(connected.includes(process.env.MAIN_GAMES_MONGODB_URI));
+    assert.deepEqual(mainCalls.map(call => call.collection), ["games", "gameresults"]);
+    assert.deepEqual(mainCalls[1].filter.resultDate, { $gte: from, $lte: to });
     assert.deepEqual(feed.unavailableMarkets, []);
+    mainData.gameresults.push({ game: "agra-id", resultDate: to, result: "00", updatedAt: "2026-12-11T10:00:00Z" });
+    assert.equal((await getResultRecords(from, to, "agra")).find(row => row.date === to).resultNumber, "00");
+    mainUnavailable = true;
+    const partial = await getResultFeed(from, to);
+    assert.deepEqual(new Set(partial.unavailableMarkets), new Set(["Gwalior", "Delhi Matka", "Agra", "Alwar", "Dwarka"]));
+    assert.equal(partial.records.find(row => row.game === "delhi-bazar").resultNumber, "04");
+    await assert.rejects(getResultRecords(from, to, "alwar"), /temporarily unavailable/);
   } finally {
     Object.assign(mongoose, { connect: original.connect, createConnection: original.createConnection }); SiteContent.findOne = original.findOne;
   }

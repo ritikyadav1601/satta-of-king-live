@@ -10,11 +10,11 @@ export function LiveResultsIntro() {
   return (
     <header className="mx-auto max-w-5xl">
       <h1 className="text-balance font-display text-2xl font-bold leading-snug text-brand-950 sm:text-3xl">
-        Satta King Live Results Today – All 118+ Markets Fast Update
+        Satta King Live Results Today – All 123+ Markets Fast Update
       </h1>
       <p className="mt-4 max-w-[80ch] text-sm leading-7 text-slate-700 sm:text-base sm:leading-8">
         <strong>SattaOfKing.com</strong> ke is all-market live result board par aap{" "}
-        <strong>118+ regional aur daily Satta King markets</strong> ke live updates,
+        <strong>123+ regional aur daily Satta King markets</strong> ke live updates,
         kal ke declared numbers aur IST timings ek hi searchable table mein check
         kar sakte hain. Agar aap sirf top 12 main markets aur unka monthly record
         dekhna chahte hain, toh hamare{" "}
@@ -35,7 +35,7 @@ export function LiveResultsGuide({ today }: { today: string }) {
     <div className="mx-auto mt-8 max-w-5xl space-y-8 sm:mt-10 sm:space-y-10">
       <ContentSection id="market-slots" title="Satta King All Markets Result — Morning, Day & Night Slots">
         <p>
-          Top result portals ki tarah humne yahan sabhi <strong>118+ markets</strong>{" "}
+          Top result portals ki tarah humne yahan sabhi <strong>123+ markets</strong>{" "}
           ko unke IST schedule ke hisab se divide kiya hai taaki aapko har shift ka{" "}
           <strong>superfast Satta result</strong> turant mil sake:
         </p>
@@ -83,7 +83,7 @@ export function LiveResultsGuide({ today }: { today: string }) {
         <div className="space-y-6">
           <div>
             <h3 className="font-bold text-slate-900">1. Satta King All Markets Result kya hai?</h3>
-            <p>Yeh ek centralized live directory hai jahan main markets ke alawa <strong>118+ regional aur local markets</strong> ke kal aur aaj ke declared numbers ek hi jagah time-wise dikhaye jaate hain.</p>
+            <p>Yeh ek centralized live directory hai jahan <strong>123+ main, regional aur local markets</strong> ke kal aur aaj ke declared numbers ek hi jagah time-wise dikhaye jaate hain.</p>
           </div>
           <div>
             <h3 className="font-bold text-slate-900">2. Is page aur Homepage ke results mein kya antar hai?</h3>
@@ -91,8 +91,8 @@ export function LiveResultsGuide({ today }: { today: string }) {
               Hamare <Link href="/" className={linkClass}>Satta King Result Today Homepage</Link>{" "}
               par sirf <strong>12 main markets</strong> aur unka{" "}
               <Link href="/#monthly-chart" className={linkClass}>{monthLabel} Monthly Record Chart</Link>{" "}
-              dikhaya jata hai. Iske vipreet, is /live-results page par sabhi{" "}
-              <strong>118+ markets</strong> ka live status, kal ka result aur instant search filter milta hai.
+              dikhaya jata hai. Iske vipreet, is All-Markets Live Result page par sabhi{" "}
+              <strong>123+ markets</strong> ka live status, kal ka result aur instant search filter milta hai.
             </p>
           </div>
           <div>

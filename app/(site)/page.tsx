@@ -1,5 +1,4 @@
-import PageSchema from "@/components/page-schema";
-import { createPageMetadata } from "@/lib/seo";
+import { createHomepageSchema, createPageMetadata, serializeSchema } from "@/lib/seo";
 import HomePage from "@/components/home-page";
 import { getHomePageData } from "@/lib/content";
 import type { Metadata } from "next";
@@ -21,5 +20,6 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function Page() {
   const data = await getHomePageData();
-  return <><PageSchema content={{ ...data.seo, path: "/" }} /><HomePage data={data} /></>;
+  const schema = createHomepageSchema(data.seo, data.faqs, new Date(data.renderedAt));
+  return <><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeSchema(schema) }} /><HomePage data={data} /></>;
 }

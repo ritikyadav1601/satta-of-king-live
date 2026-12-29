@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { resolveLiveCopy } from "./site-copy";
+import type { Faq } from "./types";
 
 export const SITE_URL = "https://www.sattaofking.com";
 export const SITE_NAME = "Satta Of King";
@@ -23,8 +24,17 @@ export function createPageMetadata(
 export const siteSchema = {
   "@context": "https://schema.org",
   "@graph": [
-    { "@type": "Organization", "@id": `${SITE_URL}/#organization`, name: SITE_NAME, url: `${SITE_URL}/` },
-    { "@type": "WebSite", "@id": `${SITE_URL}/#website`, name: SITE_NAME, url: `${SITE_URL}/`, publisher: { "@id": `${SITE_URL}/#organization` } },
+    { "@type": "Organization", "@id": `${SITE_URL}/#organization`, name: "SattaOfKing", alternateName: SITE_NAME, url: `${SITE_URL}/` },
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      name: "SattaOfKing",
+      alternateName: SITE_NAME,
+      url: `${SITE_URL}/`,
+      description: "SattaOfKing.com par sabhi popular markets ke daily results, market timings aur old record charts check karein.",
+      inLanguage: ["hi-Latn", "hi", "en"],
+      publisher: { "@id": `${SITE_URL}/#organization` },
+    },
   ],
 };
 
@@ -40,6 +50,29 @@ export function createPageSchema(content: PageSeo, type = "WebPage", now = new D
     isPartOf: { "@id": `${SITE_URL}/#website` },
     author: { "@id": `${SITE_URL}/#organization` },
     publisher: { "@id": `${SITE_URL}/#organization` },
+  };
+}
+
+export function createHomepageSchema(content: PageSeo, faqs: readonly Faq[], now = new Date()) {
+  const page = createPageSchema({ ...content, path: "/" }, "WebPage", now);
+  const faqId = `${SITE_URL}/#faq`;
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      { ...page, hasPart: { "@id": faqId } },
+      {
+        "@type": "FAQPage",
+        "@id": faqId,
+        url: `${SITE_URL}/#faq`,
+        isPartOf: { "@id": page["@id"] },
+        inLanguage: ["hi-Latn", "hi", "en"],
+        mainEntity: faqs.map(faq => ({
+          "@type": "Question",
+          name: resolveLiveCopy(faq.question, now),
+          acceptedAnswer: { "@type": "Answer", text: resolveLiveCopy(faq.answer, now) },
+        })),
+      },
+    ],
   };
 }
 

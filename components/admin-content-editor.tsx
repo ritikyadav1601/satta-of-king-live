@@ -70,7 +70,7 @@ export default function AdminContentEditor({ initialData }: { initialData: Edita
       <div className="mx-auto max-w-5xl px-4 pt-6 sm:px-6"><AdminResultEditor /></div>
       <form onSubmit={save} className="mx-auto max-w-5xl space-y-5 px-4 py-6 sm:px-6">
         <div className="rounded-xl border border-brand-200 bg-brand-50 p-4 text-sm leading-6 text-brand-900">
-          Site content, market settings and manual result corrections are saved to the site database. Shirdi Dham, Kaliyar, Shakti Peeth and Mathura use the Lucky feed; other built-in markets use the extra-games feed. Use {"{{date}}"} and {"{{year}}"} in text for automatic dates.
+          Site content, market settings and manual result corrections are saved to the site database. Gwalior, Delhi Matka, Agra, Alwar and Dwarka use the main-games feed; other built-in markets use the Lucky feed. Use {"{{date}}"} and {"{{year}}"} in text for automatic dates.
         </div>
         {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</p>}
         {message && <p aria-live="polite" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-700">{message}</p>}

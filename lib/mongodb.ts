@@ -42,8 +42,8 @@ export async function connectToDatabase() {
   return cache.conn;
 }
 
-export async function connectToResultsDatabase(source: "extra" | "lucky" = "extra"): Promise<mongoose.Connection> {
-  const variable = source === "lucky" ? "LUCKY_MONGODB_URI" : "EXTRA_GAMES_MONGODB_URI";
+export async function connectToResultsDatabase(source: "extra" | "lucky" | "main" = "extra"): Promise<mongoose.Connection> {
+  const variable = { extra: "EXTRA_GAMES_MONGODB_URI", lucky: "LUCKY_MONGODB_URI", main: "MAIN_GAMES_MONGODB_URI" }[source];
   const uri = process.env[variable];
   if (!uri) throw new Error(`${variable} is not configured`);
   if (isAffectedMongoUri(uri) && uri === MONGODB_URI) {

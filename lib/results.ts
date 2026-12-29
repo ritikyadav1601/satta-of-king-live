@@ -7,13 +7,16 @@ import { getDefaultHomePageData } from "./default-data";
 import { readLuckyResults, readExtraResults, normalizeDatedResults, mergeResultSources, SNAPSHOT_GAME_KEYS, type ResultRecord } from "./shared-results";
 
 export type { ResultRecord } from "./shared-results";
-export type ResultSource = "extra" | "lucky" | "manual";
+export type ResultSource = "extra" | "lucky" | "main" | "manual";
 const builtInKeys = new Set<string>(RESULT_GAMES.map(game => game.key));
+const mainDatabaseKeys = new Set(["gwalior", "delhi-matka", "agra", "alwar", "dwarka"]);
 // Existing extra-games archives are fallback data; Lucky's live source wins.
 const archiveKeys = new Set(["disawer", "delhi-bazar", "shri-ganesh", "faridabad", "gaziyabad", "gali"]);
 
 export function resultSource(game: string): ResultSource {
-  return builtInKeys.has(resultGameKey(game)) ? "lucky" : "manual";
+  const key = resultGameKey(game);
+  if (mainDatabaseKeys.has(key)) return "main";
+  return builtInKeys.has(key) ? "lucky" : "manual";
 }
 
 export async function getResultCatalog(): Promise<MarketDefinition[]> {
@@ -24,9 +27,10 @@ export async function getResultFeed(from: string, to: string, gameKey?: string) 
   const games = await getResultCatalog();
   const selected = games.filter(game => !gameKey || game.key === resultGameKey(gameKey));
   const luckyKeys = new Set(selected.filter(game => resultSource(game.key) === "lucky").map(game => game.key));
+  const mainKeys = new Set(selected.filter(game => resultSource(game.key) === "main").map(game => game.key));
   const manualKeys = new Set(selected.filter(game => resultSource(game.key) === "manual").map(game => game.key));
   const extraKeys = new Set(Array.from(luckyKeys).filter(key => archiveKeys.has(key)));
-  const importedKeys = new Set(Array.from(luckyKeys).filter(key => SNAPSHOT_GAME_KEYS.has(key)));
+  const importedKeys = new Set(selected.filter(game => SNAPSHOT_GAME_KEYS.has(game.key)).map(game => game.key));
   const results = await Promise.allSettled([
     importedKeys.size ? connectToDatabase().then(async db => {
       if (!db) throw new Error("MONGODB_URI is not configured");
@@ -37,13 +41,15 @@ export async function getResultFeed(from: string, to: string, gameKey?: string) 
     }) : Promise.resolve([]),
     extraKeys.size ? connectToResultsDatabase("extra").then(db => readExtraResults(db, extraKeys, from, to)) : Promise.resolve([]),
     luckyKeys.size ? connectToResultsDatabase("lucky").then(db => readLuckyResults(db, luckyKeys, from, to)) : Promise.resolve([]),
+    // The main-games database uses the same games/gameresults schema as extra.
+    mainKeys.size ? connectToResultsDatabase("main").then(db => readExtraResults(db, mainKeys, from, to)) : Promise.resolve([]),
     manualKeys.size ? connectToDatabase().then(async db => {
       if (!db) throw new Error("MONGODB_URI is not configured");
       const rows = await db.connection.collection("results").find({ date: { $gte: from, $lte: to } }).sort({ updatedAt: 1, _id: 1 }).toArray();
       return normalizeDatedResults(rows, manualKeys, from, to);
     }) : Promise.resolve([]),
   ]);
-  const sources = [null, "extra", "lucky", "manual"] as const;
+  const sources = [null, "extra", "lucky", "main", "manual"] as const;
   const unavailableSources: ResultSource[] = [];
   const recordSets: ResultRecord[][] = [];
   results.forEach((result, index) => {

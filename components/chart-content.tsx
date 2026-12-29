@@ -31,7 +31,7 @@ export function ChartArchiveDetails({ firstYear, currentYear, monthLabel }: {
         <p>Purane historical records ke saath-saath aap hamare doosre मुख्य pages aur market-specific charts par bhi seedhe ja sakte hain:</p>
         <ul className="list-disc space-y-3 pl-5 marker:text-brand-700">
           <li><strong>Today&apos;s Main Dashboard:</strong> <Link href="/" className={linkClass}>Satta King Result Today – 12 Main Markets & Timings</Link></li>
-          <li><strong>Live All-Market Board:</strong> <Link href="/live-results" className={linkClass}>Satta King Live Results – All 118+ Games Fast Update</Link></li>
+          <li><strong>Live All-Market Board:</strong> <Link href="/live-results" className={linkClass}>Satta King Live Results – All 123+ Games Fast Update</Link></li>
           <li>
             <strong>Dedicated Market Archives:</strong>
             <nav aria-label="Popular market archives" className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
