@@ -1,5 +1,6 @@
 import PageSchema from "@/components/page-schema";
 import GameDailyResults from "@/components/game-daily-results";
+import MarketTimingChart from "@/components/market-timing-chart";
 import { marketChartDescriptions } from "@/content/market-charts";
 import { createPageMetadata } from "@/lib/seo";
 import Link from "next/link";
@@ -94,6 +95,8 @@ export default async function MainGameChartPage({ params, searchParams }: Props)
         <p className="mt-2 font-bold">{isSadarBazar ? `Daily Result Time: 01:40 PM IST | Archive Coverage: ${FIRST_CHART_YEAR} – ${currentYear} | Status: Updated Daily` : `Result time: ${game.time} IST`}</p>
       </header>
       {isSadarBazar ? <p className="my-5 text-sm leading-7 text-slate-600">View verified, date-wise Sadar Bazar Satta result records for {currentMonthLabel} and past years. Use the quick filter below to check any month from January {FIRST_CHART_YEAR} to {currentMonthLabel}, or open a full yearly chart to view all twelve months on one screen. Pending or undeclared dates are marked as (--).</p> : <p className="my-5 text-sm leading-7 text-slate-600">View published {game.name} results by date. Select a month and year below, or open a yearly chart to see January through December together. Missing results appear as <strong>--</strong>.</p>}
+
+      {game.key === "shri-ganesh" && <MarketTimingChart />}
 
       <section className={styles.chartFilterPanel} aria-labelledby="filter-title">
         <h2 id="filter-title" className="text-lg font-extrabold">Select {game.name} record chart</h2>

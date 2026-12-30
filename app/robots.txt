@@ -2,6 +2,7 @@
 
 User-agent: *
 Allow: /
+Disallow: /shri-ganesh-market-timing-chart.webp
 
 # Block internal search pages
 Disallow: /search
@@ -14,23 +15,32 @@ Allow: /*.js$
 # AI Search Crawlers
 User-agent: OAI-SearchBot
 Allow: /
+Disallow: /shri-ganesh-market-timing-chart.webp
 
 User-agent: ChatGPT-User
 Allow: /
+Disallow: /shri-ganesh-market-timing-chart.webp
 
 User-agent: PerplexityBot
 Allow: /
+Disallow: /shri-ganesh-market-timing-chart.webp
 
 # Google Crawlers
 User-agent: Googlebot
 Allow: /
+Disallow: /shri-ganesh-market-timing-chart.webp
+
+User-agent: Googlebot-Image
+Disallow: /shri-ganesh-market-timing-chart.webp
 
 User-agent: Google-Extended
 Allow: /
+Disallow: /shri-ganesh-market-timing-chart.webp
 
 # Bing
 User-agent: Bingbot
 Allow: /
+Disallow: /shri-ganesh-market-timing-chart.webp
 
 # Sitemap
 Sitemap: https://www.sattaofking.com/sitemap.xml
