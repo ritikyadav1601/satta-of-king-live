@@ -120,8 +120,8 @@ test("sitemap contains public pages and unique canonical yearly charts, excludin
   }
 });
 
-test("only the 38 specified yearly charts are noindex, follow and excluded from the sitemap", () => {
-  assert.equal(NOINDEX_CHART_PATHS.size, 38);
+test("only the 51 specified yearly charts are noindex, follow and excluded from the sitemap", () => {
+  assert.equal(NOINDEX_CHART_PATHS.size, 51);
   const sitemap = new Set(buildSitemap(RESULT_GAMES, new Date("2026-12-29T12:00:00+05:30")).map(entry => new URL(entry.url).pathname));
   for (const path of NOINDEX_CHART_PATHS) {
     const chart = parseYearlyChartSlug(path.slice("/chart/".length), "2026-12-29");
@@ -129,7 +129,7 @@ test("only the 38 specified yearly charts are noindex, follow and excluded from 
     assert.deepEqual(yearlyChartRobots(path), { index: false, follow: true });
     assert.ok(!sitemap.has(path), path);
   }
-  for (const path of ["/", "/chart", "/live-results", "/chart/disawar-2016", "/chart/gali-2019", "/chart/faridabad-2016", "/chart/ghaziabad-2014", "/chart/sadar-bazar-2016", "/chart/agra-2021", "/chart/gwalior-2023", "/chart/mathura-2015", ...MAIN_GAME_PAGES.map(game => game.href)]) {
+  for (const path of ["/", "/chart", "/live-results", "/chart/disawar-2017", "/chart/gali-2019", "/chart/faridabad-2016", "/chart/ghaziabad-2014", "/chart/sadar-bazar-2016", "/chart/agra-2021", "/chart/gwalior-2023", "/chart/mathura-2017", ...MAIN_GAME_PAGES.map(game => game.href)]) {
     assert.deepEqual(yearlyChartRobots(path), { index: true, follow: true });
     assert.ok(sitemap.has(path), path);
   }

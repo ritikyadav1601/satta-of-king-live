@@ -37,6 +37,19 @@ export const NOINDEX_CHART_PATHS = new Set([
   "/chart/kaliyar-2024",
   "/chart/kaliyar-2017",
   "/chart/mathura-2016",
+  "/chart/mathura-2015",
+  "/chart/gwalior-2015",
+  "/chart/ghaziabad-2018",
+  "/chart/shakti-peeth-2022",
+  "/chart/disawar-2016",
+  "/chart/alwar-2014",
+  "/chart/kaliyar-2020",
+  "/chart/mathura-2023",
+  "/chart/mathura-2019",
+  "/chart/agra-2016",
+  "/chart/shakti-peeth-2019",
+  "/chart/mathura-2022",
+  "/chart/shakti-peeth-2015",
 ]);
 
 export function yearlyChartRobots(path: string) {
