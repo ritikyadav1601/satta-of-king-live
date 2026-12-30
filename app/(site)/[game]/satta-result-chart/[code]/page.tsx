@@ -90,13 +90,13 @@ export default async function MainGameChartPage({ params, searchParams }: Props)
         <span aria-current="page">{game.name}</span>
       </nav>
       <GameDailyResults key={game.key} game={game} today={today} />
+      {game.key === "shri-ganesh" && <MarketTimingChart />}
       <header className="border border-orange-300 bg-gradient-to-b from-orange-600 to-orange-400 p-5 text-center text-black">
         <h1 className="font-display text-2xl font-extrabold sm:text-3xl">{game.name} Satta Result Chart</h1>
         <p className="mt-2 font-bold">{isSadarBazar ? `Daily Result Time: 01:40 PM IST | Archive Coverage: ${FIRST_CHART_YEAR} – ${currentYear} | Status: Updated Daily` : `Result time: ${game.time} IST`}</p>
       </header>
       {isSadarBazar ? <p className="my-5 text-sm leading-7 text-slate-600">View verified, date-wise Sadar Bazar Satta result records for {currentMonthLabel} and past years. Use the quick filter below to check any month from January {FIRST_CHART_YEAR} to {currentMonthLabel}, or open a full yearly chart to view all twelve months on one screen. Pending or undeclared dates are marked as (--).</p> : <p className="my-5 text-sm leading-7 text-slate-600">View published {game.name} results by date. Select a month and year below, or open a yearly chart to see January through December together. Missing results appear as <strong>--</strong>.</p>}
 
-      {game.key === "shri-ganesh" && <MarketTimingChart />}
 
       <section className={styles.chartFilterPanel} aria-labelledby="filter-title">
         <h2 id="filter-title" className="text-lg font-extrabold">Select {game.name} record chart</h2>
